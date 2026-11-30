@@ -5674,24 +5674,42 @@ function buildOeeFactorHtml(recs) {
       const unassignedRow = unassigned >= 1
         ? `<div style="display:flex;gap:6px;font-size:11px;color:var(--muted)"><span>❔</span><span style="flex:1">미분류 정지 (손실코드 미입력)</span><span style="font-family:'JetBrains Mono',monospace;flex-shrink:0">${unassigned}분</span></div>` : '';
       if (codeRows || unassignedRow) sub = `<div style="margin:5px 0 0 12px;display:flex;flex-direction:column;gap:3px">${codeRows}${unassignedRow}</div>`;
+    } else if (f.key === 'qual' && b.defect > 0) {
+      // 등록된 불량 유형을 모두 표시 + 유형 없이 입력된 불량은 따로 (합계가 불량수량과 맞게)
+      const types = Object.entries(b.defectTypes || {}).filter(([, q]) => q > 0).sort((a, c) => c[1] - a[1]);
+      const typed = types.reduce((a, [, q]) => a + q, 0);
+      const pct = q => `${Math.round(q / b.defect * 100)}%`;
+      const typeRows = types.map(([code, q]) => {
+        const info = DEFECT_CODES.find(c => c.code === code) || { name: code, emoji: '🧪' };
+        return `<div style="display:flex;gap:6px;font-size:11px"><span>${info.emoji || '🧪'}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(info.name)}</span><span style="font-family:'JetBrains Mono',monospace;color:var(--danger);flex-shrink:0">${q.toLocaleString()}개</span><span style="width:34px;text-align:right;color:var(--muted);flex-shrink:0">${pct(q)}</span></div>`;
+      }).join('');
+      const untyped = b.defect - typed;
+      const untypedRow = untyped > 0
+        ? `<div style="display:flex;gap:6px;font-size:11px;color:var(--muted)"><span>❔</span><span style="flex:1">유형 미입력</span><span style="font-family:'JetBrains Mono',monospace;flex-shrink:0">${untyped.toLocaleString()}개</span><span style="width:34px;text-align:right;flex-shrink:0">${pct(untyped)}</span></div>` : '';
+      sub = `<div style="margin:5px 0 0 12px;display:flex;flex-direction:column;gap:3px">
+        <div style="font-size:11px;color:var(--muted)">불량 ${b.defect.toLocaleString()}개 (불량률 ${(b.qty > 0 ? b.defect / b.qty * 100 : 0).toFixed(2)}%)</div>
+        ${typeRows}${untypedRow}</div>`;
     } else if (f.min >= 0.5) {
       sub = `<div style="margin:4px 0 0 12px;font-size:11px;color:var(--muted)">${f.reason}</div>`;
     }
+    // 손실 시간(분)이 무엇인지 항목마다 짧게 설명
+    const meaning = { avail: '설비가 멈춰 있던 시간', perf: '정상 속도보다 느려서 잃은 시간', qual: '불량품을 만드는 데 쓴 가동시간' }[f.key];
     return `<div style="margin-bottom:9px">
       <div style="display:flex;align-items:center;gap:8px">
-        <span style="width:88px;flex-shrink:0;font-size:12px;font-weight:700;color:${f.col}">${f.label}</span>
+        <span style="width:88px;flex-shrink:0;font-size:12px;font-weight:700;color:${f.col}" title="${meaning}">${f.label}</span>
         <div style="flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden">
           <div style="height:100%;width:${share}%;background:${f.col};border-radius:4px"></div>
         </div>
         <span style="width:56px;flex-shrink:0;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700">${Math.round(f.min)}분</span>
         <span style="width:34px;flex-shrink:0;text-align:right;font-size:11px;color:var(--muted)">${share}%</span>
       </div>
+      <div style="margin:2px 0 0 12px;font-size:10px;color:var(--muted)">⏱ ${Math.round(f.min)}분 = ${meaning}</div>
       ${sub}
     </div>`;
   }).join('');
 
   return header + verdict + rows +
-    `<div style="font-size:10px;color:var(--muted);margin-top:2px">※ 계획가동 ${Math.round(b.plannedOp).toLocaleString()}분 중 손실을 시간(분)으로 환산 · 계획손실(식사·청소 등) 제외</div>`;
+    `<div style="font-size:10px;color:var(--muted);margin-top:2px">※ 계획가동 ${Math.round(b.plannedOp).toLocaleString()}분 중 OEE가 떨어진 만큼을 시간(분)으로 환산 · 오른쪽 %는 전체 손실 중 비중 · 계획손실(식사·청소 등) 제외</div>`;
 }
 
 // ── OEE 낮은 실적 목록 (클릭 시 해당 실적의 저하 요인 펼침) ──
@@ -6492,16 +6510,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ══ 업데이트 내용 ══
 // 배너에는 가장 최근 날짜의 변경사항만 표시 — 새로 배포할 때 날짜와 목록을 통째로 교체 (이전 이력은 지움)
-const UPDATE_DATE = '2026-11-25';
+const UPDATE_DATE = '2026-11-30';
 const UPDATE_NOTES = [
-  '🎯 계획 대비 실적 — 생산일정이 가동 시 삭제되지 않고 남아 달성률 표시 (대시보드·라인카드·일정·분석)',
-  '🔧 고장 이력 — 수리대기 시작/종료·사유 기록, 30분 이상 정지 시 카드 깜빡임, 분석에 MTTR·MTBF',
-  '🛡️ 데이터 보호 — 관리자 PIN(품번·코드·라인관리 화면 접근 시), 변경 기록, 매일 자동 백업·복원',
-  '🧪 불량 유형 — 불량수량은 유형별 수량 합계로만 입력(직접 입력 불가), 분석에 불량 파레토',
-  '📂 대시보드 — 데이터 관리 · 데이터 보호 패널 열기/접기',
-  '👷 작업자별 실적 · 📊 엑셀(CSV) 내보내기 · ✏️ 라인 카드에서 바로 실적 입력',
-  '👆 스와이프 — 화면을 좌우로 밀어 이전/다음 탭 이동 (자동 전환 중에는 라인 카드 넘기기)',
-  '🩺 OEE 목표 미달 목록 — OEE 값·손실 비율·대표 사유·생산 0 표시 개선',
+  '🩺 OEE 저하 요인 — 품질 손실에 등록된 불량 유형을 전부 표시 (유형 미입력 불량도 따로 표시)',
+  '⏱ OEE 저하 요인 — 손실 시간(분)이 무엇을 뜻하는지 항목마다 설명 추가',
 ];
 
 // ══ Service Worker 등록 ══

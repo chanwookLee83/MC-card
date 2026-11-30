@@ -273,6 +273,12 @@ optgroup{color:var(--muted);font-style:normal}
 .slide-dot.active{background:var(--accent);box-shadow:0 0 6px var(--accent);width:20px;border-radius:4px}
 #lineStatusGrid{transition:opacity .3s}
 #lineStatusGrid.fading{opacity:0}
+/* 가로모드·넓은 화면 — 전체 보기(자동 전환 OFF)일 때 라인 카드를 여러 열로 배치 */
+@media (min-width:900px){
+  #lineStatusGrid.multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px;align-items:start}
+  #lineStatusGrid.multi .line-card{margin-bottom:0}
+  #lineStatusGrid.multi > :not(.line-card){grid-column:1/-1}
+}
 
 /* DRAFT */
 .draft-banner{background:var(--card);border:1px solid var(--warn);border-radius:var(--radius);margin-bottom:14px;overflow:hidden}
@@ -3508,6 +3514,8 @@ function renderSlicedLineStatus() {
     return;
   }
   if (empty) empty.style.display = 'none';
+  // 자동 전환 중에는 카드 1장을 크게, 전체 보기는 넓은 화면에서 여러 열로
+  if (grid) grid.classList.toggle('multi', !_slideActive);
 
   if (_slideActive) {
     const sorted = getSortedLinesForSlide();
@@ -6514,6 +6522,7 @@ const UPDATE_DATE = '2026-11-30';
 const UPDATE_NOTES = [
   '🩺 OEE 저하 요인 — 품질 손실에 등록된 불량 유형을 전부 표시 (유형 미입력 불량도 따로 표시)',
   '⏱ OEE 저하 요인 — 손실 시간(분)이 무엇을 뜻하는지 항목마다 설명 추가',
+  '📱 태블릿 가로모드 지원 — 세로 고정 해제, 가로·넓은 화면에서 라인 카드 여러 열 배치',
 ];
 
 // ══ Service Worker 등록 ══

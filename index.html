@@ -5363,15 +5363,48 @@ function renderAnalysis() {
 }
 
 // ── 분석 테이블 (품번/기간 선택 시 해당 항목만 패널 형태로 축소 표시) ──
+// 생산일정이 분석 표의 어느 행(주차/월/연도/품번)에 속하는지
+function scheduleAnalysisKey(s) {
+  return analysisPeriod === 'week' ? getWeekKey(s.date) : analysisPeriod === 'month' ? s.date.slice(0, 7)
+    : analysisPeriod === 'year' ? s.date.slice(0, 4) : s.partNo;
+}
+
+// 분석 표 행별 계획 요약 { 키: { count, done, short, plan, actual, rate } } — 품번 검색 필터 동일 적용
+function buildPlanSummaryByKey() {
+  const q = getAnalysisQuery();
+  const map = {};
+  SCHEDULES.forEach(s => {
+    if (!s.date || !analysisPartMatches(s.partNo, q)) return;
+    const pr = scheduleProgress(s);
+    const m = map[scheduleAnalysisKey(s)] ||= { count: 0, done: 0, short: 0, plan: 0, actual: 0 };
+    m.count++; m.plan += pr.plan; m.actual += pr.actual;
+    if (pr.state === 'done') m.done++;
+    if (pr.state === 'short') m.short++;
+  });
+  Object.values(map).forEach(m => { m.rate = m.plan > 0 ? m.actual / m.plan * 100 : 0; });
+  return map;
+}
+
+function planCells(m) {
+  if (!m) return `<td style="color:var(--muted)">-</td><td style="color:var(--muted)">-</td><td style="color:var(--muted)">-</td><td style="color:var(--muted)">-</td>`;
+  const col = m.rate >= 100 ? 'var(--accent3)' : m.rate >= 70 ? 'var(--warn)' : 'var(--danger)';
+  return `<td>${m.count}건</td>
+    <td style="color:var(--accent3);font-weight:700">${m.done}</td>
+    <td style="color:${m.short ? 'var(--danger)' : 'var(--muted)'};font-weight:700">${m.short}</td>
+    <td style="color:${col};font-weight:700">${m.rate.toFixed(0)}%</td>`;
+}
+
 function renderAnalysisTable(keys, groupCalc, isProduct) {
   const headLabel = isProduct ? '품번' : (analysisPeriod==='week'?'주차':analysisPeriod==='month'?'월':'연도');
   document.getElementById('analysisTableHead').innerHTML = `<tr>
     <th>${headLabel}</th>${isProduct ? '<th>품명</th>' : ''}<th>건수</th><th>생산</th><th>불량</th>
     ${isProduct ? '<th>양품률</th><th>불량률</th><th>PPM</th>' : ''}
     <th>⏱️가용</th><th>⚡성능</th><th>✅품질</th><th>🏆OEE</th>
+    <th title="해당 기간(품번)의 생산일정 건수">🎯계획</th><th title="실적 ≥ 계획">✅달성</th><th title="날짜가 지났는데 계획 미만">⚠️미달</th><th title="실적 합계 ÷ 계획 합계">달성률</th>
   </tr>`;
 
-  const colCount = isProduct ? 12 : 8;
+  const colCount = isProduct ? 16 : 12;
+  const planByKey = buildPlanSummaryByKey();
 
   const buildRow = (k) => {
     const g = groupCalc[k];
@@ -5395,6 +5428,7 @@ function renderAnalysisTable(keys, groupCalc, isProduct) {
       <td>${g.perf.toFixed(1)}%</td>
       <td>${g.qual.toFixed(1)}%</td>
       <td class="${oc}">${g.oee.toFixed(1)}%</td>
+      ${planCells(planByKey[k])}
     </tr>`;
   };
 
@@ -5761,11 +5795,32 @@ function toggleLowOeeRecord(idx) {
 }
 
 // ── 분석 드릴다운: 불량 유형 파레토 (많은 순 막대 + 누적 비율) ──
+// 불량 유형 막대 아래 — 그 유형이 나온 품번과 수량 (많은 순)
+function partChipsHtml(parts) {
+  const list = Object.entries(parts || {}).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]);
+  if (!list.length) return '';
+  return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:-2px 0 8px 104px">
+    ${list.map(([no, q]) => {
+      const name = PRODUCTS.find(p => p.no === no)?.name || '';
+      return `<span title="${escapeHtml(name)}" style="font-size:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1px 7px;white-space:nowrap">
+        <span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">${escapeHtml(no)}</span> <b style="color:var(--danger)">${q.toLocaleString()}</b></span>`;
+    }).join('')}
+  </div>`;
+}
+
 function buildDefectParetoHtml(recs) {
   const map = {};
+  const byPart = {}; // 유형별 → 품번별 수량
   let typed = 0;
-  recs.forEach(r => (r.defects || []).forEach(d => { map[d.code] = (map[d.code] || 0) + (d.qty || 0); typed += d.qty || 0; }));
+  recs.forEach(r => (r.defects || []).forEach(d => {
+    const q = d.qty || 0;
+    map[d.code] = (map[d.code] || 0) + q;
+    typed += q;
+    const parts = byPart[d.code] ||= {};
+    parts[r.partNo] = (parts[r.partNo] || 0) + q;
+  }));
   const totalDefect = recs.reduce((a, r) => a + (r.defect || 0), 0);
+  const multiPart = new Set(recs.map(r => r.partNo)).size > 1; // 품번별 분석처럼 품번이 하나면 품번 표시 생략
   const header = `<div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin:14px 0 8px">🧪 불량 유형 파레토</div>`;
   if (!typed) return header + `<div style="text-align:center;padding:12px;color:var(--muted);font-size:12px">${totalDefect ? `불량 ${totalDefect}개 — 유형별 입력 없음 (실적 입력 시 '불량 유형별 수량'을 입력하세요)` : '불량 없음'}</div>`;
   const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
@@ -5782,7 +5837,8 @@ function buildDefectParetoHtml(recs) {
       </div>
       <span style="font-family:'JetBrains Mono',monospace;font-weight:700;width:52px;text-align:right;flex-shrink:0">${qty.toLocaleString()}개</span>
       <span style="font-family:'JetBrains Mono',monospace;color:${cumPct <= 80 ? 'var(--danger)' : 'var(--muted)'};width:56px;text-align:right;flex-shrink:0" title="누적 비율">누적 ${cumPct}%</span>
-    </div>`;
+    </div>
+    ${multiPart ? partChipsHtml(byPart[code]) : ''}`;
   }).join('');
   const untyped = totalDefect - typed;
   return header + rows +
@@ -5792,27 +5848,43 @@ function buildDefectParetoHtml(recs) {
 // ── 분석 드릴다운: 해당 기간(또는 품번)의 생산일정 계획 대비 실적 ──
 function buildPlanVsActualHtml(key) {
   const q = getAnalysisQuery();
-  const keyOf = s => analysisPeriod === 'week' ? getWeekKey(s.date) : analysisPeriod === 'month' ? s.date.slice(0, 7)
-    : analysisPeriod === 'year' ? s.date.slice(0, 4) : s.partNo;
-  const list = SCHEDULES.filter(s => s.date && keyOf(s) === key && analysisPartMatches(s.partNo, q));
+  const list = SCHEDULES.filter(s => s.date && scheduleAnalysisKey(s) === key && analysisPartMatches(s.partNo, q));
   const header = `<div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin:14px 0 8px">🎯 계획 대비 실적</div>`;
   if (!list.length) return header + `<div style="text-align:center;padding:12px;color:var(--muted);font-size:12px">등록된 생산일정 없음</div>`;
   const sum = summarizeSchedules(list);
   const col = sum.rate >= 100 ? 'var(--accent3)' : sum.rate >= 70 ? 'var(--warn)' : 'var(--danger)';
-  const rows = sum.prs.sort((a, b) => a.pr.rate - b.pr.rate).slice(0, 10).map(({ s, pr }) => `
-    <div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0">
+  // 상태별로 묶어서 전체 표시 — 미달 → 진행중 → 예정 → 달성 순, 그룹 안에서는 날짜순
+  const groups = ['short', 'running', 'planned', 'done']
+    .map(st => ({ st, cfg: SCHEDULE_STATE[st], items: sum.prs.filter(x => x.pr.state === st).sort((a, b) => a.s.date.localeCompare(b.s.date) || a.s.partNo.localeCompare(b.s.partNo)) }))
+    .filter(g => g.items.length);
+  const row = ({ s, pr }) => {
+    const name = s.partName || PRODUCTS.find(p => p.no === s.partNo)?.name || '';
+    return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)">
       <span style="font-family:'JetBrains Mono',monospace;flex-shrink:0;width:44px">${s.date.slice(5)}</span>
-      <span style="font-family:'JetBrains Mono',monospace;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.partNo}</span>
-      <div style="width:28%;flex-shrink:0">${scheduleProgressBar(pr)}</div>
-      <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:${pr.cfg.color};width:110px;text-align:right;flex-shrink:0">${pr.actual.toLocaleString()}/${pr.plan.toLocaleString()} (${pr.rate.toFixed(0)}%)</span>
-    </div>`).join('');
+      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+        <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent)">${escapeHtml(s.partNo)}</span>
+        ${name ? `<span style="color:var(--muted);font-size:11px"> · ${escapeHtml(name)}</span>` : ''}
+      </span>
+      <div style="width:22%;flex-shrink:0">${scheduleProgressBar(pr)}</div>
+      <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:${pr.cfg.color};width:120px;text-align:right;flex-shrink:0">${pr.actual.toLocaleString()}/${pr.plan.toLocaleString()} (${pr.rate.toFixed(0)}%)</span>
+      <span style="font-size:11px;font-weight:700;color:${pr.cfg.color};width:62px;text-align:right;flex-shrink:0">${pr.cfg.label}</span>
+    </div>`;
+  };
+  const chips = groups.map(g => `<span style="font-size:11px;font-weight:700;color:${g.cfg.color};background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:2px 8px">${g.cfg.label} ${g.items.length}건</span>`).join('');
+  const body = groups.map(g => `
+    <details open style="margin-top:8px">
+      <summary style="cursor:pointer;font-size:12px;font-weight:700;color:${g.cfg.color};padding:4px 0">${g.cfg.label} ${g.items.length}건
+        <span style="font-weight:400;color:var(--muted)">· 실적 ${g.items.reduce((a, x) => a + x.pr.actual, 0).toLocaleString()} / 계획 ${g.items.reduce((a, x) => a + x.pr.plan, 0).toLocaleString()}</span></summary>
+      ${g.items.map(row).join('')}
+    </details>`).join('');
   return header + `
     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px">
-      <span style="font-size:12px;color:var(--muted)">일정 ${list.length}건 · 달성 ${sum.doneCount}건 · 실적 ${sum.actual.toLocaleString()} / 계획 ${sum.plan.toLocaleString()}</span>
+      <span style="font-size:12px;color:var(--muted)">일정 ${list.length}건 · 실적 ${sum.actual.toLocaleString()} / 계획 ${sum.plan.toLocaleString()}</span>
       <span style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;color:${col}">${sum.rate.toFixed(1)}%</span>
     </div>
-    ${rows}
-    ${list.length > 10 ? `<div style="font-size:10px;color:var(--muted);margin-top:4px">※ 달성률 낮은 순 10건만 표시</div>` : ''}`;
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>
+    ${body}
+    <div style="font-size:10px;color:var(--muted);margin-top:6px">※ 달성 = 실적 ≥ 계획 · 미달 = 날짜가 지났는데 계획 미만 · 진행중 = 오늘 이후 일정 중 실적이 있거나 가동 시작 · 예정 = 아직 실적 없음 · 실적은 같은 품번·같은 날짜 기준</div>`;
 }
 
 function showAnalysisDrilldown(key) {
@@ -6518,11 +6590,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ══ 업데이트 내용 ══
 // 배너에는 가장 최근 날짜의 변경사항만 표시 — 새로 배포할 때 날짜와 목록을 통째로 교체 (이전 이력은 지움)
-const UPDATE_DATE = '2026-11-30';
+const UPDATE_DATE = '2026-12-01';
 const UPDATE_NOTES = [
-  '🩺 OEE 저하 요인 — 품질 손실에 등록된 불량 유형을 전부 표시 (유형 미입력 불량도 따로 표시)',
-  '⏱ OEE 저하 요인 — 손실 시간(분)이 무엇을 뜻하는지 항목마다 설명 추가',
-  '📱 태블릿 가로모드 지원 — 세로 고정 해제, 가로·넓은 화면에서 라인 카드 여러 열 배치',
+  '🎯 계획 대비 실적(분석) — 품번·품명 표시, ✅달성 · ⚠️미달 · ▶️진행중 · 🕐예정 상태별로 묶어 전체 일정 표시',
+  '📊 분석 표 — 주/월/연/품번별로 계획 건수 · 달성 · 미달 · 달성률 열 추가',
+  '🧪 불량 유형 파레토 — 유형마다 어떤 품번에서 몇 개 나왔는지 표시',
 ];
 
 // ══ Service Worker 등록 ══

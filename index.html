@@ -428,6 +428,7 @@ optgroup{color:var(--muted);font-style:normal}
   <button class="tab-btn" onclick="showPage('line-mgmt',this)"><span class="tab-emoji">🔧</span> 라인관리</button>
   <button class="tab-btn" onclick="showPage('schedule',this)"><span class="tab-emoji">🗓️</span> 생산일정</button>
   <button class="tab-btn" onclick="showPage('analysis',this)"><span class="tab-emoji">📈</span> 분석</button>
+  <button class="tab-btn" onclick="showPage('lot',this)"><span class="tab-emoji">🔗</span> LOT 추적</button>
 </nav>
 
 <main>
@@ -1308,6 +1309,55 @@ optgroup{color:var(--muted);font-style:normal}
   </div>
 </div>
 
+<!-- ══════════════════════════════════════
+     PAGE 8 : LOT 추적 (LOT 등록 시스템 데이터 조회 + 이 앱 데이터 연결)
+══════════════════════════════════════ -->
+<div class="page" id="page-lot">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+    <div class="section-title" style="margin-bottom:0;flex:1">🔗 LOT 추적</div>
+    <span id="lotConnState" style="font-size:11px;color:var(--muted)">⏳ LOT 시스템 연결 중…</span>
+    <button class="btn btn-sm" onclick="openLotApp()" style="color:var(--accent2);border-color:var(--accent2)">📦 LOT 등록 앱 열기</button>
+  </div>
+
+  <div class="period-toggle" id="lotModeBtns" style="margin-bottom:8px">
+    <button class="period-btn active" data-mode="auto" onclick="setLotMode('auto')">🔎 자동</button>
+    <button class="period-btn" data-mode="productLot" onclick="setLotMode('productLot')">🏭 생산 LOT</button>
+    <button class="period-btn" data-mode="materialLot" onclick="setLotMode('materialLot')">📦 자재 LOT</button>
+    <button class="period-btn" data-mode="part" onclick="setLotMode('part')">🏷️ 품번</button>
+    <button class="period-btn" data-mode="worker" onclick="setLotMode('worker')">👷 작업자</button>
+  </div>
+  <div style="display:flex;gap:6px;margin-bottom:8px">
+    <input type="text" class="field-input" id="lotQuery" autocomplete="off" placeholder="🔍 생산 LOT · 자재 LOT · 품번 · 작업자 (바코드 스캐너로 찍어도 됨)"
+      onkeydown="if(event.key==='Enter'){event.preventDefault();runLotSearch()}" style="flex:1">
+    <button class="btn btn-sm" onclick="openLotCamera()" title="카메라로 바코드·QR 스캔" style="padding:0 14px;font-size:18px">📷</button>
+    <button class="btn btn-primary" onclick="runLotSearch()" style="width:auto;padding:10px 16px">검색</button>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+    <span style="font-size:12px;color:var(--muted)">📅 기간</span>
+    <input type="date" class="field-input" id="lotFrom" style="width:auto;padding:6px 10px;font-size:12px">
+    <span style="color:var(--muted)">~</span>
+    <input type="date" class="field-input" id="lotTo" style="width:auto;padding:6px 10px;font-size:12px">
+    <button class="btn btn-sm" onclick="runLotSearch('range')">기간 조회</button>
+  </div>
+
+  <div id="lotSummary"></div>
+  <div id="lotResults"></div>
+</div>
+
+<!-- 카메라 스캔 모달 -->
+<div class="modal-overlay" id="lotCameraModal" style="display:none">
+  <div class="modal-box" style="border:1px solid var(--accent);max-width:480px">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--accent)">📷 바코드 · QR 스캔</div>
+      <button class="modal-close" onclick="closeLotCamera()">✕</button>
+    </div>
+    <div id="lotCameraView" style="width:100%;min-height:240px;background:#000;border-radius:8px;overflow:hidden;position:relative">
+      <video id="lotCameraVideo" playsinline muted style="width:100%;display:block"></video>
+    </div>
+    <div id="lotCameraMsg" style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center">바코드를 화면 가운데에 맞춰 주세요</div>
+  </div>
+</div>
+
 <!-- 시간 경고 모달 -->
 <div class="modal-overlay" id="timeWarnModal" style="display:none">
   <div class="delete-modal-box" style="border:1px solid var(--warn);box-shadow:0 0 40px rgba(255,204,0,0.2)">
@@ -1332,6 +1382,7 @@ optgroup{color:var(--muted);font-style:normal}
     <button class="bnav-btn" onclick="showPage('line-mgmt',null,'line-mgmt')"><span class="bnav-icon">🔧</span>라인관리</button>
     <button class="bnav-btn" onclick="showPage('schedule',null,'schedule')"><span class="bnav-icon">🗓️</span>생산일정</button>
     <button class="bnav-btn" onclick="showPage('analysis',null,'analysis')"><span class="bnav-icon">📈</span>분석</button>
+    <button class="bnav-btn" onclick="showPage('lot',null,'lot')"><span class="bnav-icon">🔗</span>LOT</button>
   </div>
 </nav>
 
@@ -1962,7 +2013,7 @@ function onDateInput() {
 }
 
 // ══ 탭 전환 ══
-const PAGE_ORDER = ['lines','dashboard','input','history','products','codes','line-mgmt','schedule','analysis'];
+const PAGE_ORDER = ['lines','dashboard','input','history','products','codes','line-mgmt','schedule','analysis','lot'];
 
 // 관리자 PIN이 필요한 화면 (PIN 미설정 시에는 그대로 열림)
 const ADMIN_PAGES = ['products', 'codes', 'line-mgmt'];
@@ -1987,6 +2038,7 @@ function showPage(name, tabEl, bnavId) {
   if (name === 'lines') renderLineStatus();
   if (name === 'line-mgmt') renderLineMgmt();
   if (name === 'schedule')  renderScheduleList();
+  if (name === 'lot')       initLotPage();
   const exportWrap = document.getElementById('exportWrap');
   if (exportWrap) exportWrap.style.display = EXPORT_PAGES[name] ? 'block' : 'none';
   closeExportMenu();
@@ -2055,7 +2107,7 @@ document.addEventListener('touchend', e => {
 
 // ══ 현재 화면 HTML / PDF 다운로드 ══
 // 실적입력·품번관리·코드관리·가동현황은 조회용 화면이 아니라 제외
-const EXPORT_PAGES = { dashboard:'대시보드', history:'이력조회', 'line-mgmt':'라인관리', schedule:'생산일정', analysis:'분석' };
+const EXPORT_PAGES = { dashboard:'대시보드', history:'이력조회', 'line-mgmt':'라인관리', schedule:'생산일정', analysis:'분석', lot:'LOT추적' };
 
 function toggleExportMenu(e) {
   e.stopPropagation();
@@ -2175,6 +2227,7 @@ function tableCsvRows(table, title) {
 function exportCsv(name) {
   let rows = [];
   if (name === 'dashboard') rows = recordsCsvRows(dashFilter === 'all' ? RECORDS : RECORDS.filter(r => r.partNo === dashFilter));
+  else if (name === 'lot') rows = lotCsvRows();
   else if (name === 'history') rows = recordsCsvRows(histFilter === 'all' ? RECORDS : RECORDS.filter(r => r.partNo === histFilter));
   else if (name === 'schedule') {
     rows = [['날짜','품번','품명','계획','실적','달성률(%)','상태','라인','진행 시작'],
@@ -2183,7 +2236,7 @@ function exportCsv(name) {
         return [s.date, s.partNo, s.partName || '', pr.plan, pr.actual, pr.rate.toFixed(1), pr.cfg.label.replace(/^\S+\s/, ''), s.lineName || '', s.startedAt ? new Date(s.startedAt).toLocaleString('ko-KR') : ''];
       })];
   } else if (name === 'line-mgmt') {
-    rows = [['라인','상태','담당 품번','작업자'], ...LINES.map(l => [l.name, LINE_STATUS_CFG[l.status || 'idle']?.label || '', (l.partNos || []).join(' / '), (l.workers || []).join(' / ')])];
+    rows = [['라인','상태','담당 품번','작업자'], ...LINES.map(l => [l.name, LINE_STATUS_CFG[lineStatusKey(l)]?.label || '', (l.partNos || []).join(' / '), (l.workers || []).join(' / ')])];
   } else if (name === 'analysis') {
     const page = document.getElementById('page-analysis');
     const titles = { analysisTableBody: '상세 데이터', downtimeTableBody: '고장(수리대기) 분석', lineCapaTableBody: '라인 캐파 분석' };
@@ -3396,11 +3449,28 @@ let _slideProgress = null;
 let _slideStart    = 0;
 let _lastSlideSave = 0;
 
+// 라인 상태값 정규화 — 비어 있거나 알 수 없는 값은 비가동으로 본다
+// (예전에는 이상한 상태값 라인이 하나만 있어도 카드 그리기에서 오류가 나 가동현황 화면 전체가 멈췄다)
+function lineStatusKey(line) {
+  return LINE_STATUS_CFG[line?.status] ? line.status : 'idle';
+}
+
 // ══ 라인 상태 필터 (가동현황 상단 배지를 눌러 해당 상태 라인만 표시) ══
+// 한 번에 하나만 선택 — 다른 배지를 누르면 그 상태로 바뀌고, 같은 배지를 다시 누르면 해제
 let _lineStatusFilter = new Set();
 function toggleLineStatusFilter(key) {
-  if (_lineStatusFilter.has(key)) _lineStatusFilter.delete(key);
-  else _lineStatusFilter.add(key);
+  const wasOn = _lineStatusFilter.has(key);
+  _lineStatusFilter.clear();
+  if (!wasOn) _lineStatusFilter.add(key);
+  _slidePage = 0;
+  if (_slideActive) startSlideTimer(); // 필터를 바꾸면 자동 전환도 첫 카드부터 다시
+  renderSlicedLineStatus();
+}
+
+function clearLineStatusFilter() {
+  _lineStatusFilter.clear();
+  _slidePage = 0;
+  if (_slideActive) startSlideTimer();
   renderSlicedLineStatus();
 }
 
@@ -3417,23 +3487,23 @@ function getAllSortedLines() {
   return LINES
     .map((line, idx) => ({ line, idx }))
     .sort((a, b) => {
-      const sa = SLIDE_STATUS_ORDER[a.line.status || 'idle'] ?? 2;
-      const sb = SLIDE_STATUS_ORDER[b.line.status || 'idle'] ?? 2;
+      const sa = SLIDE_STATUS_ORDER[lineStatusKey(a.line)] ?? 2;
+      const sb = SLIDE_STATUS_ORDER[lineStatusKey(b.line)] ?? 2;
       if (sa !== sb) return sa - sb;
       return lastRecDateForLine(b.line).localeCompare(lastRecDateForLine(a.line));
     });
 }
 
-// 가동중 · 수리대기 라인 (자동전환 슬라이드 대상) — 상태순(가동중 먼저) → 최신실적순
+// 자동전환 슬라이드 대상 — 필터 없으면 가동중·수리대기, 필터를 고르면 그 상태 라인(종료·비가동 포함)
+// 상태순(가동중 먼저) → 최신실적순
 const SLIDE_INCLUDE_STATUS = ['running', 'waiting'];
 function getSortedLinesForSlide() {
   return LINES
     .map((line, idx) => ({ line, idx }))
-    .filter(({ line }) => SLIDE_INCLUDE_STATUS.includes(line.status || 'idle'))
-    .filter(({ line }) => !_lineStatusFilter.size || _lineStatusFilter.has(line.status || 'idle'))
+    .filter(({ line }) => _lineStatusFilter.size ? _lineStatusFilter.has(lineStatusKey(line)) : SLIDE_INCLUDE_STATUS.includes(lineStatusKey(line)))
     .sort((a, b) => {
-      const sa = SLIDE_STATUS_ORDER[a.line.status || 'idle'] ?? 2;
-      const sb = SLIDE_STATUS_ORDER[b.line.status || 'idle'] ?? 2;
+      const sa = SLIDE_STATUS_ORDER[lineStatusKey(a.line)] ?? 2;
+      const sb = SLIDE_STATUS_ORDER[lineStatusKey(b.line)] ?? 2;
       if (sa !== sb) return sa - sb;
       return lastRecDateForLine(b.line).localeCompare(lastRecDateForLine(a.line));
     });
@@ -3451,7 +3521,7 @@ function updateSlideDots() {
   if (!_slideActive || total <= 1) { wrap.innerHTML = ''; if (label) label.textContent = ''; return; }
   const sorted = getSortedLinesForSlide();
   wrap.innerHTML = sorted.map((item, i) => {
-    const cfg    = LINE_STATUS_CFG[item.line.status || 'idle'];
+    const cfg    = LINE_STATUS_CFG[lineStatusKey(item.line)];
     const active = i === _slidePage;
     return `<button onclick="goSlidePage(${i})" class="slide-dot${active ? ' active' : ''}"
       style="${active
@@ -3461,7 +3531,7 @@ function updateSlideDots() {
   }).join('');
   const cur = sorted[_slidePage];
   if (cur && label) {
-    const cfg = LINE_STATUS_CFG[cur.line.status || 'idle'];
+    const cfg = LINE_STATUS_CFG[lineStatusKey(cur.line)];
     label.textContent = `${cfg.icon} ${cur.line.name}  (${_slidePage + 1}/${total})`;
   }
 }
@@ -3475,7 +3545,7 @@ function renderSlicedLineStatus() {
   const summaryEl = document.getElementById('lineStatusSummary');
   if (summaryEl) {
     const counts = { running: 0, stopped: 0, idle: 0, waiting: 0 };
-    LINES.forEach(l => { if (counts[l.status] !== undefined) counts[l.status]++; else counts.idle++; });
+    LINES.forEach(l => { counts[lineStatusKey(l)]++; });
 
     // 가동중인 라인에 배치된 인원(가동인원) 집계
     const runningWorkers = new Set();
@@ -3503,7 +3573,10 @@ function renderSlicedLineStatus() {
         <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--accent)">${runningWorkers.size}</span>
       </div>`;
 
-    summaryEl.innerHTML = statusBadges + workerBadges;
+    const clearBtn = hasFilter
+      ? `<button type="button" onclick="clearLineStatusFilter()" style="display:flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--accent);border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;color:var(--accent)">✕ 필터 해제</button>`
+      : '';
+    summaryEl.innerHTML = statusBadges + workerBadges + clearBtn;
   }
 
   if (!LINES.length) {
@@ -3520,7 +3593,8 @@ function renderSlicedLineStatus() {
   if (_slideActive) {
     const sorted = getSortedLinesForSlide();
     if (!sorted.length) {
-      const msg = _lineStatusFilter.size ? '🔍 필터에 해당하는 라인이 없습니다' : '🟢 현재 가동중·수리대기 라인이 없습니다';
+      const f = [..._lineStatusFilter][0];
+      const msg = f ? `🔍 '${LINE_STATUS_CFG[f].label}' 상태인 라인이 없습니다` : '🟢 현재 가동중·수리대기 라인이 없습니다';
       if (grid) grid.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted)">${msg}</div>`;
     } else {
       _slidePage = Math.min(_slidePage, sorted.length - 1);
@@ -3529,10 +3603,10 @@ function renderSlicedLineStatus() {
     }
   } else {
     let allSorted = getAllSortedLines();
-    if (_lineStatusFilter.size) allSorted = allSorted.filter(({ line }) => _lineStatusFilter.has(line.status || 'idle'));
+    if (_lineStatusFilter.size) allSorted = allSorted.filter(({ line }) => _lineStatusFilter.has(lineStatusKey(line)));
     if (grid) grid.innerHTML = allSorted.length
       ? allSorted.map(({ line, idx }) => buildLineCard(line, idx, false)).join('')
-      : `<div style="text-align:center;padding:40px;color:var(--muted)">🔍 해당 상태의 라인이 없습니다</div>`;
+      : `<div style="text-align:center;padding:40px;color:var(--muted)">🔍 '${LINE_STATUS_CFG[[..._lineStatusFilter][0]]?.label || ''}' 상태인 라인이 없습니다</div>`;
   }
   updateSlideDots();
   renderScheduleBottomPanel();
@@ -3618,7 +3692,7 @@ function buildLinePlanHtml(line, solo) {
 }
 
 function buildLineCard(line, idx, solo = false) {
-  const cfg      = LINE_STATUS_CFG[line.status || 'idle'];
+  const cfg      = LINE_STATUS_CFG[lineStatusKey(line)];
   const lineRecs = sortRecordsByDateDesc(RECORDS.filter(r => (line.partNos || []).includes(r.partNo)));
   const lastRec  = lineRecs[0];
   const chips    = (line.partNos || []).map(no => {
@@ -3662,7 +3736,7 @@ function buildLineCard(line, idx, solo = false) {
   }).join('');
   return `
   <div class="line-card" style="border-color:${cfg.border}${solo ? ';border-width:2px' : ''}">
-    <div class="line-status-banner" data-status="${line.status||'idle'}" style="background:${cfg.bg};color:${cfg.color};border-bottom-color:${cfg.border};padding:${solo?'14px 18px':'10px 14px'}">
+    <div class="line-status-banner" data-status="${lineStatusKey(line)}" style="background:${cfg.bg};color:${cfg.color};border-bottom-color:${cfg.border};padding:${solo?'14px 18px':'10px 14px'}">
       <div style="display:flex;align-items:center;gap:10px">
         <span style="font-size:${solo?'32px':'22px'}">${cfg.icon}</span>
         <span style="font-family:'Bebas Neue',sans-serif;font-size:${solo?'28px':'20px'};letter-spacing:1px">${line.name}</span>
@@ -3697,7 +3771,7 @@ function buildLineCard(line, idx, solo = false) {
           onclick="setLineStatus(${idx},'running')" style="border-color:#00c851">🟢 가동중</button>
         <button class="line-status-btn lsb-stopped ${line.status==='stopped'?'on':''}"
           onclick="setLineStatus(${idx},'stopped')" style="border-color:#ff4060">🔴 종료</button>
-        <button class="line-status-btn lsb-idle ${line.status==='idle'||!line.status?'on':''}"
+        <button class="line-status-btn lsb-idle ${lineStatusKey(line)==='idle'?'on':''}"
           onclick="setLineStatus(${idx},'idle')" style="border-color:#6b7fa3">⚫ 비가동</button>
         <button class="line-status-btn lsb-waiting ${line.status==='waiting'?'on':''}"
           onclick="setLineStatus(${idx},'waiting')" style="border-color:#ffcc00">🟡 수리대기</button>
@@ -3714,6 +3788,7 @@ function buildLineCard(line, idx, solo = false) {
       ${buildWaitInfoHtml(line, solo)}
       ${chips ? `<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center"><span style="font-size:12px;color:var(--muted);flex-shrink:0">🏷️</span>${chips}</div>` : ''}
       ${buildLinePlanHtml(line, solo)}
+      ${buildLotLoadoutHtml(line, solo)}
       ${recRows ? `
       <div>
         <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:5px;letter-spacing:0.5px">📋 최근 실적</div>
@@ -3796,7 +3871,7 @@ function setLineStatus(idx, status) {
   const line = LINES[idx];
   if (!line) return;
   const at = new Date().toISOString();
-  const prev = line.status || 'idle';
+  const prev = lineStatusKey(line);
   if (status === 'waiting' && prev !== 'waiting') {
     const note = prompt(`🔧 ${line.name} 수리대기 — 고장 내용을 입력하세요 (선택, 취소해도 기록됨)`, '');
     startDowntime(line, (note || '').trim());
@@ -4101,7 +4176,7 @@ function renderLineMgmt() {
     return;
   }
   el.innerHTML = LINES.map((line, i) => {
-    const cfg   = LINE_STATUS_CFG[line.status || 'idle'];
+    const cfg   = LINE_STATUS_CFG[lineStatusKey(line)];
     const parts = (line.partNos || []).join(' · ') || '담당 품번 없음';
     return `
     <div class="product-item" style="border-left:3px solid ${cfg.border}">
@@ -6216,7 +6291,7 @@ function scheduleLineStatusReset() {
 // ══════════════════════════════════════
 let _navIgnorePop = false;     // 코드에서 직접 history.back()을 호출했을 때 popstate 중복 처리 방지
 let _navCurrentPage = 'lines'; // 현재 활성 탭 (popstate 복원용)
-const ALL_MODAL_IDS = ['productModal','codeModal','recordEditModal','lineModal','deleteModal','timeWarnModal','workerLogModal','pinModal','auditModal','backupModal'];
+const ALL_MODAL_IDS = ['productModal','codeModal','recordEditModal','lineModal','deleteModal','timeWarnModal','workerLogModal','pinModal','auditModal','backupModal','lotCameraModal'];
 
 function navGetOpenModalId() {
   for (const id of ALL_MODAL_IDS) {
@@ -6267,6 +6342,7 @@ window.addEventListener('popstate', () => {
   if (openModalId) {
     const el = document.getElementById(openModalId);
     if (el) el.style.display = 'none';
+    if (openModalId === 'lotCameraModal') stopLotCamera(); // 뒤로가기로 닫아도 카메라 끄기
     return;
   }
   // 2) 모달이 없으면 이전 탭으로 복귀
@@ -6545,6 +6621,411 @@ function restoreBackup(date, mode) {
   });
 }
 
+// ══════════════════════════════════════
+//  LOT 추적 — LOT 등록 시스템(lot-register, Firestore) 데이터를 읽어 이 앱 데이터와 연결
+//  읽기 전용: LOT 등록·수정은 LOT 등록 앱에서 한다 (이 앱은 LOT 데이터를 절대 쓰지 않음)
+// ══════════════════════════════════════
+const LOT_FB_CONFIG = {
+  apiKey: "AIzaSyDqG0Tow9gPgfCnVvtRxKVBxPEwG0kZ51A",
+  authDomain: "lot-register.firebaseapp.com",
+  projectId: "lot-register",
+  storageBucket: "lot-register.firebasestorage.app",
+  messagingSenderId: "351861165448",
+  appId: "1:351861165448:web:6709dbe1548ecb1cb43e3d",
+};
+const LOT_APP_URL   = `https://${LOT_FB_CONFIG.projectId}.web.app/`;
+const FB_SDK_BASE   = 'https://www.gstatic.com/firebasejs/10.12.0/';
+const LOT_DAY_START_H = 8, LOT_NIGHT_START_H = 20; // LOT 앱 기본 교대 시각과 동일
+let lotDb = null;
+let _lotReady = null;     // 연결 Promise (한 번만 연결)
+let LOT_LOADOUTS = [];    // 제품·호기별 현재 장착 자재 (LOT 앱의 loadouts)
+let _lotMode = 'auto';
+let _lotRows = [];        // 마지막 검색 결과 (CSV 내보내기용)
+
+function loadScriptOnce(src) {
+  return new Promise((res, rej) => {
+    if ([...document.scripts].some(s => s.src === src)) return res();
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = res;
+    s.onerror = () => rej(new Error('스크립트 로드 실패: ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+function setLotConn(text, color) {
+  const el = document.getElementById('lotConnState');
+  if (el) { el.textContent = text; el.style.color = color || 'var(--muted)'; }
+}
+
+// LOT 앱과 같은 방식(익명 인증)으로 접속 — 보안 규칙상 로그인한 기기만 읽을 수 있다
+function connectLot() {
+  if (_lotReady) return _lotReady;
+  _lotReady = (async () => {
+    if (typeof firebase === 'undefined') throw new Error('Firebase SDK 없음');
+    await loadScriptOnce(FB_SDK_BASE + 'firebase-auth-compat.js');
+    await loadScriptOnce(FB_SDK_BASE + 'firebase-firestore-compat.js');
+    const app = firebase.apps.find(a => a.name === 'lot') || firebase.initializeApp(LOT_FB_CONFIG, 'lot');
+    const auth = app.auth();
+    if (!auth.currentUser) await auth.signInAnonymously();
+    lotDb = app.firestore();
+    // 현재 장착 자재는 작은 컬렉션이라 실시간 구독 → 라인 카드에 표시
+    lotDb.collection('loadouts').onSnapshot(snap => {
+      LOT_LOADOUTS = snap.docs.map(d => d.data());
+      // 라인 카드에서 작업자 이름을 입력하는 중이면 다시 그리지 않는다 (입력이 지워지지 않게)
+      if (_navCurrentPage === 'lines' && !document.activeElement?.closest?.('#lineStatusGrid')) renderSlicedLineStatus();
+    }, e => console.warn('[LOT] 장착 자재 구독 실패:', e));
+    setLotConn('🟢 LOT 시스템 연결됨', 'var(--accent3)');
+    return lotDb;
+  })().catch(e => {
+    console.warn('[LOT] 연결 실패:', e);
+    setLotConn(`🔴 LOT 시스템 연결 실패 (${e.code || e.message})`, 'var(--danger)');
+    _lotReady = null; // 다음에 다시 시도
+    throw e;
+  });
+  return _lotReady;
+}
+
+function openLotApp() { window.open(LOT_APP_URL, '_blank'); }
+
+// ── 품번·호기 맞추기 ──
+// 이 앱: "210399-5호"(baseNo 210399 + 호기 5호) / LOT 앱: 품번 210399 + 호기 "5호기"
+const lotNorm   = v => String(v || '').toUpperCase().replace(/[\s\-_./]/g, ''); // LOT 앱 normalizePartNo와 동일
+const machineNo = v => { const s = String(v || '').replace(/\s/g, ''); return s.match(/\d+/)?.[0] || s.replace(/호기?$/, ''); };
+
+function lotKeyOfProduct(no) {
+  const p = PRODUCTS.find(x => x.no === no);
+  return { productKey: lotNorm(p?.baseNo || no), machine: machineNo(p?.machine || '') };
+}
+
+// LOT 기록(품번 + 호기) → 이 앱 품번 후보
+function mcProductsForLot(partNo, machine) {
+  const key = lotNorm(partNo), mn = machineNo(machine);
+  const cands = PRODUCTS.filter(p => lotNorm(p.baseNo || p.no) === key);
+  const exact = cands.filter(p => machineNo(p.machine || '') === mn);
+  if (exact.length) return exact;
+  const noMachine = cands.filter(p => !p.machine);
+  return noMachine.length ? noMachine : cands;
+}
+
+function loadoutsForLine(line) {
+  const seen = new Set();
+  return (line.partNos || []).flatMap(no => {
+    const k = lotKeyOfProduct(no);
+    return LOT_LOADOUTS.filter(lo => lo.productKey === k.productKey && (!k.machine || machineNo(lo.machine) === k.machine));
+  }).filter(lo => { const id = lo.productKey + '|' + lo.machine; if (seen.has(id)) return false; seen.add(id); return true; });
+}
+
+const fmtLotTime = ms => { const t = new Date(ms); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
+const lotShiftOf = ms => { const h = new Date(ms).getHours(); return h >= LOT_DAY_START_H && h < LOT_NIGHT_START_H ? 'D' : 'N'; };
+const lotItemTag = it => `${it.materialPartNo}${it.slot ? ` #${it.slot}` : ''}`;
+
+// 라인 카드 — 지금 걸려 있는 자재 LOT (LOT 앱의 마지막 등록 기준)
+function buildLotLoadoutHtml(line, solo) {
+  const list = loadoutsForLine(line);
+  if (!list.length) return '';
+  const fs = solo ? 13 : 11;
+  return `<div style="display:flex;flex-direction:column;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:${solo ? '10px 12px' : '6px 10px'}">
+    <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--accent2)">📦 장착 자재 LOT
+      <button class="worker-add-btn" style="margin-left:auto;border-style:solid;color:var(--accent2);border-color:var(--accent2)" onclick="openLotApp()">LOT 등록</button></div>
+    ${list.map(lo => `
+      <div style="font-size:${fs}px;color:var(--muted)">생산 LOT <a class="lot-link" data-mode="productLot" data-q="${escapeHtml(lo.productLot)}" style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent);cursor:pointer">${escapeHtml(lo.productLot)}</a>
+        · ${escapeHtml(lo.machine || '')} · ${fmtLotTime(lo.at).slice(5)}</div>
+      ${(lo.items || []).map(it => `<div style="display:flex;gap:6px;font-size:${fs}px">
+        <span style="font-family:'JetBrains Mono',monospace;flex-shrink:0">${escapeHtml(lotItemTag(it))}</span>
+        <span style="color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(it.materialName || '')}</span>
+        <a class="lot-link" data-mode="materialLot" data-q="${escapeHtml(it.lot)}" style="font-family:'JetBrains Mono',monospace;color:var(--text);cursor:pointer;flex-shrink:0">${escapeHtml(it.lot)}</a>
+      </div>`).join('')}`).join('')}
+  </div>`;
+}
+
+// ── 검색 ──
+function setLotMode(m) {
+  _lotMode = m;
+  document.querySelectorAll('#lotModeBtns .period-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+}
+
+// 자재 바코드 원문(P품번Q수량S로트)을 찍었으면 LOT 부분만 꺼낸다
+function lotFromBarcode(q) {
+  const m = q.match(/^P(.+)Q(\d+)S(.+)$/i);
+  return m ? m[3] : q;
+}
+
+async function lotFetch(mode, q) {
+  const col = lotDb.collection('records');
+  const take = snap => snap.docs.map(d => ({ ...d.data(), id: d.id }));
+  if (mode === 'productLot')  return take(await col.where('productLot', '>=', q).where('productLot', '<', q + '').limit(300).get());
+  if (mode === 'materialLot') return take(await col.where('lots', 'array-contains', lotFromBarcode(q)).limit(300).get());
+  if (mode === 'part')        return take(await col.where('productKey', '==', lotNorm(q)).limit(500).get());
+  if (mode === 'worker')      return take(await col.where('worker', '==', q).limit(500).get());
+  return [];
+}
+
+async function runLotSearch(kind) {
+  const sumEl = document.getElementById('lotSummary'), resEl = document.getElementById('lotResults');
+  const q = (document.getElementById('lotQuery').value || '').trim();
+  resEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)">⏳ 조회 중…</div>';
+  sumEl.innerHTML = '';
+  try {
+    await connectLot();
+    let rows, mode = _lotMode, title;
+    if (kind === 'range' || !q) {
+      const from = document.getElementById('lotFrom').value || workDateStr();
+      const to   = document.getElementById('lotTo').value || from;
+      const f = new Date(from + 'T00:00:00').getTime(), t = new Date(to + 'T00:00:00').getTime() + 86400000;
+      const snap = await lotDb.collection('records').where('at', '>=', f).where('at', '<', t).orderBy('at', 'desc').limit(500).get();
+      rows = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+      mode = 'range'; title = `📅 ${from} ~ ${to}`;
+    } else if (mode === 'auto') {
+      // 자동: 생산 LOT·자재 LOT·품번·작업자로 모두 찾아 합친다
+      const all = await Promise.all(['productLot', 'materialLot', 'part', 'worker'].map(m => lotFetch(m, q).catch(() => [])));
+      const byId = new Map(); all.flat().forEach(r => byId.set(r.id, r));
+      rows = [...byId.values()];
+      mode = all[1].length && !all[0].length && !all[2].length && !all[3].length ? 'materialLot' : 'auto';
+      title = `🔎 "${q}"`;
+    } else {
+      rows = await lotFetch(mode, q);
+      title = `🔎 "${q}"`;
+    }
+    rows.sort((a, b) => (b.at || 0) - (a.at || 0));
+    _lotRows = rows;
+    renderLotResults(rows, mode, q, title);
+  } catch (e) {
+    resEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--danger)">❌ 조회 실패 — ${escapeHtml(e.code || e.message || String(e))}</div>`;
+  }
+}
+
+function renderLotResults(rows, mode, q, title) {
+  const sumEl = document.getElementById('lotSummary'), resEl = document.getElementById('lotResults');
+  if (!rows.length) {
+    sumEl.innerHTML = '';
+    resEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted)">📭 ${escapeHtml(title)} — 기록이 없습니다</div>`;
+    return;
+  }
+  const lots  = new Set(rows.map(r => r.productLot));
+  const parts = [...new Set(rows.map(r => `${r.productPartNo}${r.machine ? ' ' + r.machine : ''}`))];
+  const ats   = rows.map(r => r.at).filter(Boolean);
+  const range = ats.length ? `${fmtLotTime(Math.min(...ats)).slice(0, 10)} ~ ${fmtLotTime(Math.max(...ats)).slice(0, 10)}` : '';
+  // 자재 LOT 검색 = 영향 범위 (그 자재가 들어간 생산 LOT 전체)
+  const impact = mode === 'materialLot'
+    ? `<div style="font-size:13px;font-weight:700;color:var(--danger);margin-bottom:6px">⚠️ 영향 범위 — 자재 LOT <span style="font-family:'JetBrains Mono',monospace">${escapeHtml(lotFromBarcode(q))}</span> 이(가) 들어간 생산 LOT ${lots.size}개</div>` : '';
+  sumEl.innerHTML = `<div class="form-card" style="padding:10px 14px;margin-bottom:10px">
+    ${impact}
+    <div style="font-size:12px;color:var(--muted)">${escapeHtml(title)} · 기록 ${rows.length}건 · 생산 LOT ${lots.size}개 · 제품 ${parts.length}종 · ${range}${rows.length >= 300 ? ' · <b style="color:var(--warn)">결과가 많아 일부만 표시될 수 있음</b>' : ''}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${parts.map(p => `<span style="font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1px 8px;font-family:'JetBrains Mono',monospace">${escapeHtml(p)}</span>`).join('')}</div>
+  </div>`;
+  const hiLot = mode === 'materialLot' ? lotFromBarcode(q) : null;
+  resEl.innerHTML = rows.map(r => buildLotRecordHtml(r, hiLot)).join('');
+}
+
+function buildLotRecordHtml(r, hiLot) {
+  const badges = [
+    r.shiftStart ? `<span style="font-size:10px;color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:0 6px">${r.shiftStart === 'D' ? '주간' : '야간'} 첫 자재</span>` : '',
+    r.replaced?.length ? `<span style="font-size:10px;color:var(--accent2);border:1px solid var(--accent2);border-radius:8px;padding:0 6px">교체 ${r.replaced.length}</span>` : '',
+    r.tempLot ? `<span style="font-size:10px;color:var(--danger);border:1px solid var(--danger);border-radius:8px;padding:0 6px">임시번호</span>` : '',
+  ].join(' ');
+  const items = (r.items || []).map(it => {
+    const replaced = (r.replaced || []).includes(lotItemTag(it));
+    const detail = [it.date, it.shift === 'D' ? '주간' : it.shift === 'N' ? '야간' : '', it.mold ? `차수 ${it.mold}` : '', it.serial ? `S/N ${it.serial}` : '', it.customer ? `고객사 ${it.customer}` : '']
+      .filter(Boolean).join(' · ');
+    const hit = hiLot && it.lot === hiLot;
+    return `<tr style="${hit ? 'background:rgba(255,64,96,0.12)' : ''}">
+      <td style="padding:4px 6px;font-family:'JetBrains Mono',monospace;white-space:nowrap">${escapeHtml(it.materialPartNo)}${it.slot ? ` <span style="color:var(--muted)">#${it.slot}</span>` : ''}</td>
+      <td style="padding:4px 6px;color:var(--muted);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(it.materialName || '')}</td>
+      <td style="padding:4px 6px"><a class="lot-link" data-mode="materialLot" data-q="${escapeHtml(it.lot)}" style="font-family:'JetBrains Mono',monospace;color:${hit ? 'var(--danger)' : 'var(--accent)'};font-weight:700;cursor:pointer">${escapeHtml(it.lot)}</a></td>
+      <td style="padding:4px 6px;white-space:nowrap;color:${replaced ? 'var(--accent2)' : it.carried ? 'var(--muted)' : 'var(--text)'}">${replaced ? '교체' : it.carried ? '이전' : '-'}</td>
+      <td style="padding:4px 6px;text-align:right;font-family:'JetBrains Mono',monospace">${it.qty ? Number(it.qty).toLocaleString() : ''}</td>
+      <td style="padding:4px 6px;color:var(--muted);font-size:11px;white-space:nowrap">${escapeHtml(detail)}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="form-card" style="padding:10px 12px;margin-bottom:8px">
+    <div onclick="toggleLotLink('${escapeHtml(r.id)}')" style="cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--accent)">${escapeHtml(r.productLot)}</span>
+      ${badges}
+      <span style="font-size:12px;color:var(--muted);margin-left:auto">${r.at ? fmtLotTime(r.at) : ''}</span>
+    </div>
+    <div style="font-size:12px;margin:4px 0 6px;color:var(--text)">🏷️ <b style="font-family:'JetBrains Mono',monospace">${escapeHtml(r.productPartNo)}</b> ${escapeHtml(r.productName || '')}
+      ${r.machine ? ` · 🔧 ${escapeHtml(r.machine)}` : ''} · 👤 ${escapeHtml(r.worker || '-')}${r.note ? ` · 📝 ${escapeHtml(r.note)}` : ''}
+      <span style="color:var(--accent);font-size:11px;cursor:pointer" onclick="toggleLotLink('${escapeHtml(r.id)}')">· 🔗 이 앱 실적·작업자·고장 보기 ▾</span></div>
+    <div class="tbl-scroll"><table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead><tr style="color:var(--muted);font-size:10px;text-align:left"><th style="padding:3px 6px">자재 품번</th><th style="padding:3px 6px">자재명</th><th style="padding:3px 6px">자재 LOT</th><th style="padding:3px 6px">교체</th><th style="padding:3px 6px;text-align:right">수량</th><th style="padding:3px 6px">일자·주야·차수·S/N</th></tr></thead>
+      <tbody>${items}</tbody>
+    </table></div>
+    <div id="lotLink_${escapeHtml(r.id)}" style="display:none"></div>
+  </div>`;
+}
+
+// ── 이 앱 데이터와 연결: 그 생산 LOT가 만들어진 근무일의 실적·작업자·고장 ──
+function toggleLotLink(id) {
+  const el = document.getElementById('lotLink_' + id);
+  if (!el) return;
+  if (el.style.display === 'block') { el.style.display = 'none'; return; }
+  const r = _lotRows.find(x => x.id === id);
+  if (!r) return;
+  el.innerHTML = buildLotLinkHtml(r);
+  el.style.display = 'block';
+}
+
+function buildLotLinkHtml(r) {
+  const date  = workDateStr(new Date(r.at));
+  const shift = lotShiftOf(r.at); // D/N
+  const prods = mcProductsForLot(r.productPartNo, r.machine);
+  const box = inner => `<div style="margin-top:8px;padding:10px 12px;background:var(--bg2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;font-size:12px">${inner}</div>`;
+  if (!prods.length) return box(`<span style="color:var(--muted)">이 앱에 등록된 품번과 연결되지 않습니다 (LOT 품번 ${escapeHtml(r.productPartNo)}${r.machine ? ' · ' + escapeHtml(r.machine) : ''}). 품번관리의 품번·호기를 확인하세요.</span>`);
+  const nos   = prods.map(p => p.no);
+  const lines = LINES.filter(l => (l.partNos || []).some(no => nos.includes(no)));
+  const lineIds = lines.map(l => l.id);
+  const sec = t => `<div style="font-weight:700;color:var(--accent);margin:8px 0 4px">${t}</div>`;
+
+  // 실적 — 같은 품번·같은 근무일 (같은 교대 실적을 앞에)
+  const recs = RECORDS.filter(x => nos.includes(x.partNo) && x.date === date)
+    .sort((a, b) => ((b.shift || '').startsWith(shift === 'D' ? 'day' : 'night') ? 1 : 0) - ((a.shift || '').startsWith(shift === 'D' ? 'day' : 'night') ? 1 : 0));
+  const recHtml = recs.length ? recs.map(x => {
+    const oee = x.avail * x.perf * x.qual * 100;
+    const sameShift = (x.shift || '').startsWith(shift === 'D' ? 'day' : 'night');
+    const defects = (x.defects || []).map(d => `${DEFECT_CODES.find(c => c.code === d.code)?.name || d.code} ${d.qty}`).join(', ');
+    return `<div style="display:flex;gap:8px;flex-wrap:wrap;padding:2px 0;${sameShift ? '' : 'opacity:0.6'}">
+      <span>${shiftLabel(x.shift)}</span><span style="font-family:'JetBrains Mono',monospace">${escapeHtml(x.partNo)}</span>
+      <span>생산 <b>${(x.qty || 0).toLocaleString()}</b></span><span style="color:var(--danger)">불량 ${x.defect || 0}${defects ? ` (${escapeHtml(defects)})` : ''}</span>
+      <span class="${oeeClass(oee)}">OEE ${oee.toFixed(1)}%</span><span style="color:var(--muted)">👤 ${escapeHtml(x.inputBy || '-')}</span>
+    </div>`;
+  }).join('') : '<span style="color:var(--muted)">이 날짜에 입력된 실적 없음</span>';
+
+  // 작업자 — 그 근무일에 그 라인(또는 그 품번)에 배치된 사람
+  const hm = iso => { const t = new Date(iso); return `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
+  const logs = WORK_LOGS.filter(w => w.date === date && (lineIds.includes(w.lineId) || (w.partNos || []).some(no => nos.includes(no))));
+  const workerHtml = logs.length ? logs.map(w => `<span style="display:inline-block;margin:2px 6px 2px 0">👤 <b>${escapeHtml(w.worker)}</b> <span style="color:var(--muted)">${escapeHtml(w.lineName || '')} ${_workLogSegments(w).map(s => `${hm(s.in)}~${s.out ? hm(s.out) : ''}`).join(', ')}</span></span>`).join('')
+    : `<span style="color:var(--muted)">배치 기록 없음 (LOT 등록자: ${escapeHtml(r.worker || '-')})</span>`;
+
+  // 고장 — 그 근무일에 그 라인에서 시작된 수리대기
+  const downs = DOWNTIMES.filter(d => lineIds.includes(d.lineId) && d.start && workDateStr(new Date(d.start)) === date);
+  const downHtml = downs.length ? downs.map(d => `<div>🔧 ${escapeHtml(d.lineName || '')} ${hm(d.start)}~${d.end ? hm(d.end) : '진행중'} · ${fmtMin(downtimeMinutes(d))}${d.note ? ` · ${escapeHtml(d.note)}` : ''}</div>`).join('')
+    : '<span style="color:var(--muted)">고장 없음</span>';
+
+  return box(`<div style="color:var(--muted)">📅 근무일 ${date} ${shift === 'D' ? '☀️ 주간' : '🌙 야간'} · 🏭 ${lines.map(l => escapeHtml(l.name)).join(', ') || '라인 미배정'} · 🏷️ ${nos.map(escapeHtml).join(', ')}</div>
+    ${sec('📋 실적')}${recHtml}
+    ${sec('👷 작업자')}${workerHtml}
+    ${sec('🔧 고장(수리대기)')}${downHtml}`);
+}
+
+// LOT 링크(생산 LOT·자재 LOT) 클릭 → LOT 추적 탭에서 바로 검색
+document.addEventListener('click', e => {
+  const a = e.target.closest?.('.lot-link');
+  if (!a) return;
+  e.preventDefault();
+  setLotMode(a.dataset.mode);
+  document.getElementById('lotQuery').value = a.dataset.q;
+  if (_navCurrentPage !== 'lot') showPage('lot');
+  runLotSearch();
+});
+
+// LOT 추적 화면을 처음 열 때: 연결 + 오늘 기록 보여주기
+let _lotPageInit = false;
+function initLotPage() {
+  if (!_lotPageInit) {
+    _lotPageInit = true;
+    const today = workDateStr();
+    document.getElementById('lotFrom').value = today;
+    document.getElementById('lotTo').value = today;
+    if (!document.getElementById('lotQuery').value) runLotSearch('range');
+  }
+  connectLot().catch(() => {});
+}
+
+// ── 바코드 스캐너 (키보드 입력 방식) ──
+// LOT 추적 화면에서 입력칸 밖일 때도 스캐너가 빠르게 친 문자열 + Enter를 검색으로 받는다
+(() => {
+  let buf = '', last = 0;
+  document.addEventListener('keydown', e => {
+    if (_navCurrentPage !== 'lot' || navGetOpenModalId()) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+    const now = performance.now();
+    if (now - last > 80) buf = '';
+    last = now;
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      if (buf.length >= 3) { e.preventDefault(); document.getElementById('lotQuery').value = buf; runLotSearch(); }
+      buf = '';
+      return;
+    }
+    if (e.key.length === 1) buf += e.key;
+  });
+})();
+
+// ── 카메라 스캔 ──
+// 크롬(안드로이드)은 내장 BarcodeDetector를 쓰고, 없는 브라우저는 html5-qrcode 라이브러리를 불러 쓴다 (HTTPS 필요)
+let _camStream = null, _camTimer = null, _html5qr = null;
+
+async function openLotCamera() {
+  const modal = document.getElementById('lotCameraModal');
+  const msg = document.getElementById('lotCameraMsg');
+  const video = document.getElementById('lotCameraVideo');
+  modal.style.display = 'flex';
+  navPushModal('lotCameraModal');
+  msg.textContent = '카메라 켜는 중…';
+  try {
+    if ('BarcodeDetector' in window) {
+      const formats = await BarcodeDetector.getSupportedFormats();
+      const detector = new BarcodeDetector({ formats });
+      _camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.style.display = '';
+      video.srcObject = _camStream;
+      await video.play();
+      msg.textContent = '바코드를 화면 가운데에 맞춰 주세요';
+      _camTimer = setInterval(async () => {
+        if (modal.style.display !== 'flex') { stopLotCamera(); return; }
+        try {
+          const codes = await detector.detect(video);
+          if (codes.length) onLotCameraCode(codes[0].rawValue);
+        } catch {}
+      }, 250);
+    } else {
+      await loadScriptOnce('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js');
+      video.style.display = 'none';
+      let reader = document.getElementById('lotCameraReader');
+      if (!reader) { reader = document.createElement('div'); reader.id = 'lotCameraReader'; document.getElementById('lotCameraView').appendChild(reader); }
+      _html5qr = new Html5Qrcode('lotCameraReader');
+      await _html5qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 140 } }, text => onLotCameraCode(text));
+      msg.textContent = '바코드를 상자 안에 맞춰 주세요';
+    }
+  } catch (e) {
+    msg.innerHTML = `<span style="color:var(--danger)">카메라를 열 수 없습니다 — ${escapeHtml(e.message || String(e))}</span><br>카메라 권한을 허용했는지, https 주소로 열었는지 확인하세요.`;
+  }
+}
+
+function stopLotCamera() {
+  if (_camTimer) { clearInterval(_camTimer); _camTimer = null; }
+  if (_camStream) { _camStream.getTracks().forEach(t => t.stop()); _camStream = null; }
+  if (_html5qr) { const q = _html5qr; _html5qr = null; q.stop().then(() => q.clear()).catch(() => {}); }
+}
+
+function closeLotCamera() {
+  stopLotCamera();
+  navCloseModal();
+  document.getElementById('lotCameraModal').style.display = 'none';
+}
+
+function onLotCameraCode(text) {
+  if (!text) return;
+  closeLotCamera();
+  if (navigator.vibrate) navigator.vibrate(80);
+  document.getElementById('lotQuery').value = text.trim();
+  runLotSearch();
+}
+
+// LOT 검색 결과 CSV (LOT 등록 앱 이력 내보내기와 같은 열 구성)
+function lotCsvRows() {
+  const head = ['등록일시','제품품번','품명','생산LOT','호기','교대 첫 등록','작업자','자재품번','위치','자재명','자재LOT','교체','수량','생산일자','주야','차수','시리얼','고객사코드','비고'];
+  const body = _lotRows.flatMap(r => (r.items || []).map(it => [
+    r.at ? fmtLotTime(r.at) : '', r.productPartNo, r.productName || '', r.productLot, r.machine || '',
+    r.shiftStart ? `${r.shiftStart === 'D' ? '주간' : '야간'} 첫 자재` : '', r.worker || '',
+    it.materialPartNo, it.slot ? `#${it.slot}` : '', it.materialName || '', it.lot,
+    (r.replaced || []).includes(lotItemTag(it)) ? '교체' : it.carried ? '이전' : '', it.qty || '',
+    it.date || '', it.shift === 'D' ? '주간' : it.shift === 'N' ? '야간' : '', it.mold || '', it.serial || '', it.customer || '', r.note || '',
+  ]));
+  return [head, ...body];
+}
+
 // 관리자 PIN은 품번·코드·라인관리 화면 "접근"에만 적용 (showPage의 ADMIN_PAGES 참고).
 // 가져오기는 파일 내용으로 품번·손실코드를 통째로 덮어써 화면 잠금을 우회할 수 있어 함께 보호한다.
 guardAdmin(['importData']);
@@ -6584,17 +7065,21 @@ document.addEventListener('DOMContentLoaded', () => {
     if (dn) dn.textContent = deviceName();
     // 자동 백업 — 접속 15초 뒤 1회, 이후 10분마다 확인 (하루 1번만 실제 백업)
     setTimeout(() => runDailyBackup(false), 15000);
+    // LOT 시스템 연결 (라인 카드에 장착 자재 표시) — 화면이 먼저 뜨도록 조금 늦게
+    setTimeout(() => connectLot().catch(() => {}), 3000);
     setInterval(() => runDailyBackup(false), 10 * 60 * 1000);
   });
 });
 
 // ══ 업데이트 내용 ══
 // 배너에는 가장 최근 날짜의 변경사항만 표시 — 새로 배포할 때 날짜와 목록을 통째로 교체 (이전 이력은 지움)
-const UPDATE_DATE = '2026-12-01';
+const UPDATE_DATE = '2026-12-10';
 const UPDATE_NOTES = [
-  '🎯 계획 대비 실적(분석) — 품번·품명 표시, ✅달성 · ⚠️미달 · ▶️진행중 · 🕐예정 상태별로 묶어 전체 일정 표시',
-  '📊 분석 표 — 주/월/연/품번별로 계획 건수 · 달성 · 미달 · 달성률 열 추가',
-  '🧪 불량 유형 파레토 — 유형마다 어떤 품번에서 몇 개 나왔는지 표시',
+  '🔍 가동현황 상태 필터 개선 — 한 번에 하나만 선택(같은 버튼 다시 누르면 해제), ✕ 필터 해제 버튼 추가',
+  '🔄 자동 전환 중에도 종료·비가동 필터 동작 (선택한 상태의 라인을 넘겨 보기)',
+  '🛠️ 상태값이 비정상인 라인 때문에 가동현황 화면이 멈추던 오류 수정 (비가동으로 표시)',
+  '🔗 LOT 추적 탭 추가 — LOT 등록 시스템과 연결: 생산 LOT·자재 LOT(영향 범위)·품번·작업자 검색, 바코드·카메라 스캔',
+  '📦 라인 카드에 현재 장착 자재 LOT 표시 · LOT 기록에서 그날 실적·작업자·고장 바로 보기',
 ];
 
 // ══ Service Worker 등록 ══

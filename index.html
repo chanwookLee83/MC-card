@@ -2887,6 +2887,9 @@ function selectHistoryRow(event, idx) {
     inlineTr.appendChild(td);
     selectedTr.insertAdjacentElement('afterend', inlineTr);
     renderInlineCodeAnalysis(td, RECORDS[idx]);
+    const lotBox = document.createElement('div');
+    td.appendChild(lotBox);
+    renderHistLotSection(lotBox, RECORDS[idx]);
 
     // 바텀 분석 섹션도 동기화
     renderCodeAnalysis([RECORDS[idx]], RECORDS[idx]);
@@ -6906,6 +6909,51 @@ function buildLotLinkHtml(r) {
     ${sec('📋 실적')}${recHtml}
     ${sec('👷 작업자')}${workerHtml}
     ${sec('🔧 고장(수리대기)')}${downHtml}`);
+}
+
+// ── 이력조회 → 실적 행 선택 시: 그 품번·근무일에 LOT 앱에 등록된 LOT 이력 ──
+async function renderHistLotSection(el, rec) {
+  const wrap = inner => `<div style="padding:10px 12px;background:var(--bg3);border-bottom:2px solid var(--accent2)">
+    <div style="font-size:10px;font-weight:700;color:var(--accent2);letter-spacing:1px;margin-bottom:6px">🔗 LOT 이력 · 근무일 ${escapeHtml(rec.date)}</div>${inner}</div>`;
+  el.innerHTML = wrap('<div style="font-size:12px;color:var(--muted)">⏳ LOT 시스템 조회 중…</div>');
+  try {
+    await connectLot();
+    // 근무일 = 그날 08:00 ~ 다음날 08:00 (workDateStr와 같은 기준)
+    const f = new Date(rec.date + 'T08:00:00').getTime(), t = f + 86400000;
+    const snap = await lotDb.collection('records').where('at', '>=', f).where('at', '<', t).orderBy('at', 'desc').limit(500).get();
+    if (!el.isConnected) return; // 그 사이 다른 행을 선택함
+    const k = lotKeyOfProduct(rec.partNo);
+    const recShift = (rec.shift || '').startsWith('night') ? 'N' : (rec.shift || '').startsWith('day') ? 'D' : null;
+    const rows = snap.docs.map(d => ({ ...d.data(), id: d.id }))
+      .filter(r => lotNorm(r.productPartNo) === k.productKey && (!k.machine || machineNo(r.machine) === k.machine));
+    if (!rows.length) { el.innerHTML = wrap('<div style="font-size:12px;color:var(--muted)">📭 이 품번·근무일에 등록된 LOT 기록이 없습니다</div>'); return; }
+    // 같은 교대 기록을 위로, 다른 교대는 흐리게
+    const same = r => !recShift || lotShiftOf(r.at) === recShift;
+    rows.sort((a, b) => (same(b) - same(a)) || ((b.at || 0) - (a.at || 0)));
+    const lots = new Set(rows.map(r => r.productLot));
+    el.innerHTML = wrap(`<div style="font-size:11px;color:var(--muted);margin-bottom:6px">기록 ${rows.length}건 · 생산 LOT ${lots.size}개${rows.some(r => r.shiftStart) ? ` · <span style="color:var(--warn)">첫 자재 ${rows.filter(r => r.shiftStart).length}건</span>` : ''}${rows.some(r => r.replaced?.length) ? ` · <span style="color:var(--accent2)">교체 ${rows.filter(r => r.replaced?.length).length}건</span>` : ''}${recShift ? ` · ${recShift === 'D' ? '☀️ 주간' : '🌙 야간'} 기록 우선` : ''}</div>` +
+      rows.map(r => `<div style="padding:6px 0;border-top:1px solid var(--border);${same(r) ? '' : 'opacity:0.55'}">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px">
+          <a class="lot-link" data-mode="productLot" data-q="${escapeHtml(r.productLot)}" style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent);cursor:pointer">${escapeHtml(r.productLot)}</a>
+          <span>${lotShiftOf(r.at) === 'D' ? '☀️' : '🌙'} ${r.at ? fmtLotTime(r.at).slice(11) : ''}</span>
+          ${r.machine ? `<span style="color:var(--muted)">🔧 ${escapeHtml(r.machine)}</span>` : ''}
+          <span style="color:var(--muted)">👤 ${escapeHtml(r.worker || '-')}</span>
+          ${r.shiftStart ? `<span style="font-size:10px;color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:0 6px">${r.shiftStart === 'D' ? '주간' : '야간'} 첫 자재</span>` : ''}
+          ${r.replaced?.length ? `<span style="font-size:10px;color:var(--accent2);border:1px solid var(--accent2);border-radius:8px;padding:0 6px">교체 ${r.replaced.length}</span>` : ''}
+          ${r.note ? `<span style="color:var(--muted)">📝 ${escapeHtml(r.note)}</span>` : ''}
+        </div>
+        ${(r.items || []).map(it => {
+          const replaced = (r.replaced || []).includes(lotItemTag(it));
+          return `<div style="display:flex;gap:6px;font-size:11px;padding-left:8px">
+            <span style="font-family:'JetBrains Mono',monospace;flex-shrink:0">${escapeHtml(lotItemTag(it))}</span>
+            <span style="color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(it.materialName || '')}</span>
+            <a class="lot-link" data-mode="materialLot" data-q="${escapeHtml(it.lot)}" style="font-family:'JetBrains Mono',monospace;color:${replaced ? 'var(--accent2)' : 'var(--text)'};cursor:pointer;flex-shrink:0">${escapeHtml(it.lot)}${replaced ? ' (교체)' : ''}</a>
+          </div>`;
+        }).join('')}
+      </div>`).join(''));
+  } catch (e) {
+    if (el.isConnected) el.innerHTML = wrap(`<div style="font-size:12px;color:var(--danger)">❌ LOT 조회 실패 — ${escapeHtml(e.code || e.message || String(e))}</div>`);
+  }
 }
 
 // LOT 링크(생산 LOT·자재 LOT) 클릭 → LOT 추적 탭에서 바로 검색

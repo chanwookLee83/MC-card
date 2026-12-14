@@ -1599,13 +1599,15 @@ function startDowntime(line, note) {
 }
 
 // autoClosed: 08:00 초기화로 닫힌 경우 (실제 수리 완료 시각이 아님)
-function endDowntime(line, autoClosed = false) {
+// action: 수리 완료 시 입력한 조치 내용
+function endDowntime(line, autoClosed = false, action = '') {
   const end = new Date().toISOString();
   DOWNTIMES.filter(d => d.lineId === line.id && !d.end).forEach(d => {
     d.end = end;
     if (autoClosed) d.autoClosed = true;
+    if (action) d.action = action;
     if (fbDB && d._key && !d._key.startsWith('local-'))
-      fbDB.ref(FB_REF + '/downtimes/' + d._key).update({ end, ...(autoClosed ? { autoClosed: true } : {}) })
+      fbDB.ref(FB_REF + '/downtimes/' + d._key).update({ end, ...(autoClosed ? { autoClosed: true } : {}), ...(action ? { action } : {}) })
         .catch(e => console.warn('[Firebase] 고장 이력 저장 실패:', e));
   });
   _saveDowntimesLocal();
@@ -3879,7 +3881,11 @@ function setLineStatus(idx, status) {
     const note = prompt(`🔧 ${line.name} 수리대기 — 고장 내용을 입력하세요 (선택, 취소해도 기록됨)`, '');
     startDowntime(line, (note || '').trim());
   }
-  if (prev === 'waiting' && status !== 'waiting') endDowntime(line);
+  if (prev === 'waiting' && status !== 'waiting') {
+    const open = DOWNTIMES.find(d => d.lineId === line.id && !d.end);
+    const action = prompt(`✅ ${line.name} 수리 완료 — 조치 내용을 입력하세요 (선택, 취소해도 완료 처리됨)${open?.note ? `\n고장 내용: ${open.note}` : ''}`, '');
+    endDowntime(line, false, (action || '').trim());
+  }
   if (prev !== status) audit('가동상태 변경', line.name, `${LINE_STATUS_CFG[prev]?.label || prev} → ${LINE_STATUS_CFG[status]?.label || status}`);
   if (status === 'running') (line.workers || []).forEach(w => logWorkerAssignment(line, w));
   if (status === 'stopped' || status === 'idle') (line.workers || []).forEach(w => endWorkerAssignment(line, w));
@@ -5580,7 +5586,7 @@ function renderDowntimeAnalysis() {
       <span style="font-family:'JetBrains Mono',monospace;flex-shrink:0">${String(t.getMonth()+1).padStart(2,'0')}/${String(t.getDate()).padStart(2,'0')}</span>
       <span style="font-weight:700;flex-shrink:0">🏭 ${escapeHtml(d.lineName || '')}</span>
       <span style="font-family:'JetBrains Mono',monospace;color:var(--muted);flex-shrink:0">${hm(d.start)}~${endLabel}</span>
-      <span style="flex:1;min-width:0;color:var(--text)">${d.note ? '📝 ' + escapeHtml(d.note) : ''}</span>
+      <span style="flex:1;min-width:0;color:var(--text)">${d.note ? '📝 ' + escapeHtml(d.note) : ''}${d.action ? `<span style="color:var(--accent3)">${d.note ? ' · ' : ''}✅ ${escapeHtml(d.action)}</span>` : ''}</span>
       <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--warn);flex-shrink:0">${fmtMin(downtimeMinutes(d))}</span>
     </div>`;
   }).join('') : '<div style="text-align:center;padding:16px;color:var(--muted);font-size:12px">🎉 이 달의 고장 이력이 없습니다</div>';
@@ -6902,7 +6908,7 @@ function buildLotLinkHtml(r) {
 
   // 고장 — 그 근무일에 그 라인에서 시작된 수리대기
   const downs = DOWNTIMES.filter(d => lineIds.includes(d.lineId) && d.start && workDateStr(new Date(d.start)) === date);
-  const downHtml = downs.length ? downs.map(d => `<div>🔧 ${escapeHtml(d.lineName || '')} ${hm(d.start)}~${d.end ? hm(d.end) : '진행중'} · ${fmtMin(downtimeMinutes(d))}${d.note ? ` · ${escapeHtml(d.note)}` : ''}</div>`).join('')
+  const downHtml = downs.length ? downs.map(d => `<div>🔧 ${escapeHtml(d.lineName || '')} ${hm(d.start)}~${d.end ? hm(d.end) : '진행중'} · ${fmtMin(downtimeMinutes(d))}${d.note ? ` · ${escapeHtml(d.note)}` : ''}${d.action ? ` · <span style="color:var(--accent3)">✅ ${escapeHtml(d.action)}</span>` : ''}</div>`).join('')
     : '<span style="color:var(--muted)">고장 없음</span>';
 
   return box(`<div style="color:var(--muted)">📅 근무일 ${date} ${shift === 'D' ? '☀️ 주간' : '🌙 야간'} · 🏭 ${lines.map(l => escapeHtml(l.name)).join(', ') || '라인 미배정'} · 🏷️ ${nos.map(escapeHtml).join(', ')}</div>
@@ -7121,13 +7127,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ══ 업데이트 내용 ══
 // 배너에는 가장 최근 날짜의 변경사항만 표시 — 새로 배포할 때 날짜와 목록을 통째로 교체 (이전 이력은 지움)
-const UPDATE_DATE = '2026-12-10';
+const UPDATE_DATE = '2026-12-14';
 const UPDATE_NOTES = [
-  '🔍 가동현황 상태 필터 개선 — 한 번에 하나만 선택(같은 버튼 다시 누르면 해제), ✕ 필터 해제 버튼 추가',
-  '🔄 자동 전환 중에도 종료·비가동 필터 동작 (선택한 상태의 라인을 넘겨 보기)',
-  '🛠️ 상태값이 비정상인 라인 때문에 가동현황 화면이 멈추던 오류 수정 (비가동으로 표시)',
-  '🔗 LOT 추적 탭 추가 — LOT 등록 시스템과 연결: 생산 LOT·자재 LOT(영향 범위)·품번·작업자 검색, 바코드·카메라 스캔',
-  '📦 라인 카드에 현재 장착 자재 LOT 표시 · LOT 기록에서 그날 실적·작업자·고장 바로 보기',
+  '🔗 이력조회에서 실적을 누르면 그 품번·근무일의 LOT 이력(생산 LOT·자재 LOT·첫 자재·교체)도 함께 표시',
+  '✅ 수리대기 → 다른 상태로 바꿀 때 조치 내용 입력 (고장 분석·LOT 추적에 함께 표시)',
 ];
 
 // ══ Service Worker 등록 ══

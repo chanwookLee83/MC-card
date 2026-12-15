@@ -455,6 +455,12 @@ optgroup{color:var(--muted);font-style:normal}
       <option value="30">30초</option>
       <option value="60">60초</option>
     </select>
+    <select class="slide-interval-select" id="slidePerPageSelect" onchange="setSlidePerPage(+this.value)" title="자동 전환 시 한 화면에 보여 줄 라인 수 (좁은 화면은 1장)">
+      <option value="1">1장씩</option>
+      <option value="2">2장씩</option>
+      <option value="3">3장씩</option>
+      <option value="4">4장씩</option>
+    </select>
     <span style="font-size:11px;color:var(--muted)" id="slidePageLabel"></span>
     <div class="slide-progress-wrap"><div class="slide-progress-fill" id="slideProgressFill"></div></div>
     <div class="slide-page-dots" id="slidePageDots"></div>
@@ -1991,6 +1997,8 @@ function saveSlideState() {
 }
 
 function _applySlideStateUI() {
+  const pp = document.getElementById('slidePerPageSelect');
+  if (pp) pp.value = String(Math.min(4, Math.max(1, _slidePerPageSetting)));
   const btn = document.getElementById('slideToggleBtn');
   const sel = document.getElementById('slideIntervalSelect');
   if (btn) { btn.textContent = _slideActive ? '⏹ 전환 중지' : '▶ 자동 전환'; btn.classList.toggle('on', _slideActive); }
@@ -3549,8 +3557,29 @@ function getSortedLinesForSlide() {
     });
 }
 
+// 자동 전환 시 한 화면에 묶어 보여 줄 라인 수 — 기기별 저장 (기본 3장, 좁은 화면은 항상 1장)
+let _slidePerPageSetting = +(localStorage.getItem('mc_slide_per_page') || 3);
+{ const el = document.getElementById('slidePerPageSelect'); if (el) el.value = String(Math.min(4, Math.max(1, _slidePerPageSetting))); }
+function slidePerPage() {
+  return window.innerWidth < 900 ? 1 : Math.min(4, Math.max(1, _slidePerPageSetting));
+}
+function setSlidePerPage(n) {
+  _slidePerPageSetting = n;
+  localStorage.setItem('mc_slide_per_page', String(n));
+  _slidePage = 0;
+  if (_slideActive) startSlideTimer();
+  renderSlicedLineStatus();
+}
+let _slidePerPageLast = null;
+window.addEventListener('resize', () => {
+  const n = slidePerPage();
+  if (n === _slidePerPageLast) return;
+  _slidePerPageLast = n;
+  if (_slideActive) { _slidePage = 0; renderSlicedLineStatus(); }
+});
+
 function slideTotalPages() {
-  return Math.max(1, getSortedLinesForSlide().length);
+  return Math.max(1, Math.ceil(getSortedLinesForSlide().length / slidePerPage()));
 }
 
 function updateSlideDots() {
@@ -3560,8 +3589,12 @@ function updateSlideDots() {
   if (!wrap) return;
   if (!_slideActive || total <= 1) { wrap.innerHTML = ''; if (label) label.textContent = ''; return; }
   const sorted = getSortedLinesForSlide();
-  wrap.innerHTML = sorted.map((item, i) => {
-    const cfg    = LINE_STATUS_CFG[lineStatusKey(item.line)];
+  const per = slidePerPage();
+  const pages = Array.from({ length: total }, (_, i) => sorted.slice(i * per, i * per + per));
+  wrap.innerHTML = pages.map((group, i) => {
+    // 묶음에 수리대기가 있으면 노랑, 아니면 첫 라인 상태색
+    const key    = group.some(x => lineStatusKey(x.line) === 'waiting') ? 'waiting' : lineStatusKey(group[0].line);
+    const cfg    = LINE_STATUS_CFG[key];
     const active = i === _slidePage;
     return `<button onclick="goSlidePage(${i})" class="slide-dot${active ? ' active' : ''}"
       style="${active
@@ -3569,10 +3602,11 @@ function updateSlideDots() {
         : `background:${cfg.color}55;border:1px solid ${cfg.color}`
       }"></button>`;
   }).join('');
-  const cur = sorted[_slidePage];
+  const cur = pages[_slidePage];
   if (cur && label) {
-    const cfg = LINE_STATUS_CFG[lineStatusKey(cur.line)];
-    label.textContent = `${cfg.icon} ${cur.line.name}  (${_slidePage + 1}/${total})`;
+    label.textContent = cur.length === 1
+      ? `${LINE_STATUS_CFG[lineStatusKey(cur[0].line)].icon} ${cur[0].line.name}  (${_slidePage + 1}/${total})`
+      : `${cur.map(x => x.line.name).join(' · ')}  (${_slidePage + 1}/${total})`;
   }
 }
 
@@ -3627,8 +3661,13 @@ function renderSlicedLineStatus() {
     return;
   }
   if (empty) empty.style.display = 'none';
-  // 자동 전환 중에는 카드 1장을 크게, 전체 보기는 넓은 화면에서 여러 열로
-  if (grid) grid.classList.toggle('multi', !_slideActive);
+  // 자동 전환: 1장이면 크게, 여러 장이면 그 수만큼 열로 묶어서 / 전체 보기는 넓은 화면에서 여러 열로
+  const per = slidePerPage();
+  _slidePerPageLast = per;
+  if (grid) {
+    grid.classList.toggle('multi', !_slideActive || per > 1);
+    grid.style.gridTemplateColumns = _slideActive && per > 1 ? `repeat(${per}, minmax(0, 1fr))` : '';
+  }
 
   if (_slideActive) {
     const sorted = getSortedLinesForSlide();
@@ -3637,9 +3676,10 @@ function renderSlicedLineStatus() {
       const msg = f ? `🔍 '${LINE_STATUS_CFG[f].label}' 상태인 라인이 없습니다` : '🟢 현재 가동중·수리대기 라인이 없습니다';
       if (grid) grid.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted)">${msg}</div>`;
     } else {
-      _slidePage = Math.min(_slidePage, sorted.length - 1);
-      const { line, idx } = sorted[_slidePage];
-      if (grid) grid.innerHTML = buildLineCard(line, idx, true);
+      const pages = Math.ceil(sorted.length / per);
+      _slidePage = Math.min(_slidePage, pages - 1);
+      const group = sorted.slice(_slidePage * per, _slidePage * per + per);
+      if (grid) grid.innerHTML = group.map(({ line, idx }) => buildLineCard(line, idx, per === 1)).join('');
     }
   } else {
     let allSorted = getAllSortedLines();
@@ -7413,6 +7453,7 @@ const UPDATE_NOTES = [
   '🏭 라인 캐파 분석 — 가동시간 1분 이상인 실적만 가동횟수·가동일로 집계',
   '✏️ 고장(수리대기) 분석 — 고장 이력의 정지 시간을 직접 수정 가능 (총 정지·MTTR에 반영)',
   '📦 자재 LOT 일부·생산일자(예: 261210)로도 검색 — 해당하는 자재 LOT 목록과 영향 범위 표시',
+  '🏭 가동현황 자동 전환 — 라인 카드를 3장씩 묶어서 넘김 (1~4장 선택, 좁은 화면은 1장)',
   '📥 LOT 추적 화면에서 바로 엑셀(CSV)·HTML·PDF 다운로드',
   '🧩 LOT 추적 결과 필터 — 자재 품번을 넣으면 그 자재가 들어간 기록·자재 LOT만 표시',
   '🧩 LOT 추적 — 자재 품번으로 검색 (그 자재가 들어간 생산 LOT·사용된 자재 LOT 표시), 입력 시 자재 품번 자동완성',

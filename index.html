@@ -1629,7 +1629,9 @@ function endDowntime(line, autoClosed = false, action = '') {
   _saveDowntimesLocal();
 }
 
+// adjMin: 사용자가 직접 수정한 정지 시간(분) — 있으면 시작~종료 계산값 대신 사용
 function downtimeMinutes(d) {
+  if (d.end && d.adjMin !== undefined && d.adjMin !== null) return d.adjMin;
   return Math.max(0, Math.round(((d.end ? new Date(d.end) : new Date()) - new Date(d.start)) / 60000));
 }
 
@@ -5604,7 +5606,8 @@ function renderDowntimeAnalysis() {
       <span style="font-weight:700;flex-shrink:0">🏭 ${escapeHtml(d.lineName || '')}</span>
       <span style="font-family:'JetBrains Mono',monospace;color:var(--muted);flex-shrink:0">${hm(d.start)}~${endLabel}</span>
       <span style="flex:1;min-width:0;color:var(--text)">${d.note ? '📝 ' + escapeHtml(d.note) : ''}${d.action ? `<span style="color:var(--accent3)">${d.note ? ' · ' : ''}✅ ${escapeHtml(d.action)}</span>` : ''}</span>
-      <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--warn);flex-shrink:0">${fmtMin(downtimeMinutes(d))}</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--warn);flex-shrink:0">${fmtMin(downtimeMinutes(d))}${d.end && d.adjMin != null ? ` <span style="font-size:10px;color:var(--muted);font-weight:400">(수정 · 원래 ${fmtMin(downtimeRawMinutes(d))})</span>` : ''}</span>
+      ${d.end ? `<button class="btn btn-sm" onclick="editDowntimeMinutes('${escapeHtml(d._key)}')" title="정지 시간 수정" style="padding:2px 8px;flex-shrink:0">✏️</button>` : ''}
     </div>`;
   }).join('') : '<div style="text-align:center;padding:16px;color:var(--muted);font-size:12px">🎉 이 달의 고장 이력이 없습니다</div>';
 }
@@ -5657,7 +5660,8 @@ function renderLineCapaAnalysis() {
   let rows = LINES.map(line => {
     const partNos = line.partNos || [];
     const conflictNos = partNos.filter(no => machineNoLineCount[no] > 1);
-    const recs = RECORDS.filter(r => partNos.includes(r.partNo) && (!month || r.date.slice(0, 7) === month));
+    // 가동시간 1분 이상인 실적만 '가동'으로 본다 (손실코드만 입력된 비가동 실적은 가동횟수·가동일에서 제외)
+    const recs = RECORDS.filter(r => partNos.includes(r.partNo) && (!month || r.date.slice(0, 7) === month) && (r.runMin || 0) >= 1);
     const runMin    = recs.reduce((a, r) => a + (r.runMin || 0), 0);
     const qty       = recs.reduce((a, r) => a + (r.qty || 0), 0);
     const theoCapa  = recs.reduce((a, r) => a + (r.ct > 0 ? r.runMin * 60 / r.ct : 0), 0);
@@ -6991,6 +6995,34 @@ function reloadDailyApp() {
 }
 function openDailyApp() { window.open(DAILY_APP_URL, '_blank'); }
 
+// ── 고장 정지 시간 직접 수정 (분석 → 고장 이력의 ✏️) ──
+function downtimeRawMinutes(d) {
+  return Math.max(0, Math.round(((d.end ? new Date(d.end) : new Date()) - new Date(d.start)) / 60000));
+}
+
+function editDowntimeMinutes(key) {
+  const d = DOWNTIMES.find(x => x._key === key);
+  if (!d || !d.end) return;
+  const raw = downtimeRawMinutes(d);
+  const v = prompt(`🔧 ${d.lineName || ''} 정지 시간(분)을 입력하세요\n\n버튼 기록: ${raw}분${d.adjMin != null ? ` · 현재 수정값: ${d.adjMin}분` : ''}\n(비우고 확인하면 버튼 기록 시간으로 되돌림)`, d.adjMin != null ? d.adjMin : raw);
+  if (v === null) return;
+  const t = v.trim();
+  let adjMin = null;
+  if (t !== '') {
+    adjMin = Math.round(Number(t));
+    if (!Number.isFinite(adjMin) || adjMin < 0) { showToast('⚠️ 0 이상의 숫자(분)를 입력하세요'); return; }
+    if (adjMin === raw) adjMin = null; // 원래 값과 같으면 수정 표시 없음
+  }
+  const before = downtimeMinutes(d);
+  if (adjMin === null) delete d.adjMin; else d.adjMin = adjMin;
+  _saveDowntimesLocal();
+  if (fbDB && !key.startsWith('local-'))
+    fbDB.ref(FB_REF + '/downtimes/' + key).update({ adjMin }).catch(e => console.warn('[Firebase] 고장 시간 수정 실패:', e));
+  audit('고장 시간 수정', `${d.lineName || ''} ${d.start.slice(0, 10)}`, `${before}분 → ${downtimeMinutes(d)}분`);
+  showToast(`✏️ 정지 시간 ${downtimeMinutes(d)}분으로 수정`);
+  renderDowntimeAnalysis();
+}
+
 // LOT 링크(생산 LOT·자재 LOT) 클릭 → LOT 추적 탭에서 바로 검색
 document.addEventListener('click', e => {
   const a = e.target.closest?.('.lot-link');
@@ -7161,6 +7193,8 @@ const UPDATE_NOTES = [
   '🔗 이력조회에서 실적을 누르면 그 품번·근무일의 LOT 이력(생산 LOT·자재 LOT·첫 자재·교체)도 함께 표시',
   '✅ 수리대기 → 다른 상태로 바꿀 때 조치 내용 입력 (고장 분석·LOT 추적에 함께 표시)',
   '📝 일상점검 탭 추가 — LOT 옆에서 설비 일상점검 앱을 바로 사용',
+  '🏭 라인 캐파 분석 — 가동시간 1분 이상인 실적만 가동횟수·가동일로 집계',
+  '✏️ 고장(수리대기) 분석 — 고장 이력의 정지 시간을 직접 수정 가능 (총 정지·MTTR에 반영)',
 ];
 
 // ══ Service Worker 등록 ══

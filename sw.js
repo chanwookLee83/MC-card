@@ -1,6 +1,6 @@
 // ⚙️ 머신카드 Service Worker v6.5
-const CACHE_NAME = 'machine-card-v100';
-const STATIC_CACHE = 'machine-card-static-v100';
+const CACHE_NAME = 'machine-card-v108';
+const STATIC_CACHE = 'machine-card-static-v108';
 
 // 캐시할 파일 목록
 const CACHE_FILES = [
@@ -23,7 +23,8 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(STATIC_CACHE).then(cache => {
       console.log('[SW] 정적 파일 캐싱');
-      return Promise.allSettled(CACHE_FILES.map(f => cache.add(f)));
+      // 브라우저 HTTP 캐시를 거치지 않고 서버의 최신 파일을 받아온다 (구버전 index.html 캐싱 방지)
+      return Promise.allSettled(CACHE_FILES.map(f => cache.add(new Request(f, { cache: 'reload' }))));
     })
     // skipWaiting은 배너에서 사용자가 확인 후 메시지로 호출
   );

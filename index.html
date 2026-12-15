@@ -1324,12 +1324,15 @@ optgroup{color:var(--muted);font-style:normal}
     <button class="period-btn active" data-mode="auto" onclick="setLotMode('auto')">🔎 자동</button>
     <button class="period-btn" data-mode="productLot" onclick="setLotMode('productLot')">🏭 생산 LOT</button>
     <button class="period-btn" data-mode="materialLot" onclick="setLotMode('materialLot')">📦 자재 LOT</button>
-    <button class="period-btn" data-mode="part" onclick="setLotMode('part')">🏷️ 품번</button>
+    <button class="period-btn" data-mode="part" onclick="setLotMode('part')">🧩 자재 품번</button>
     <button class="period-btn" data-mode="worker" onclick="setLotMode('worker')">👷 작업자</button>
   </div>
   <div style="display:flex;gap:6px;margin-bottom:8px">
-    <input type="text" class="field-input" id="lotQuery" autocomplete="off" placeholder="🔍 생산 LOT · 자재 LOT · 품번 · 작업자 (바코드 스캐너로 찍어도 됨)"
-      onkeydown="if(event.key==='Enter'){event.preventDefault();runLotSearch()}" style="flex:1">
+    <div style="position:relative;flex:1;min-width:0" id="lotQueryWrap">
+      <input type="text" class="field-input" id="lotQuery" autocomplete="off" placeholder="🔍 생산 LOT · 자재 LOT · 자재 품번 · 작업자 (바코드 스캐너로 찍어도 됨)"
+        oninput="renderLotPartSuggest()" onfocus="renderLotPartSuggest()" onkeydown="onLotQueryKey(event)" style="width:100%">
+      <div id="lotPartSuggest" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:200;background:var(--bg2);border:1px solid var(--accent);border-radius:10px;max-height:260px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.35)"></div>
+    </div>
     <button class="btn btn-sm" onclick="openLotCamera()" title="카메라로 바코드·QR 스캔" style="padding:0 14px;font-size:18px">📷</button>
     <button class="btn btn-primary" onclick="runLotSearch()" style="width:auto;padding:10px 16px">검색</button>
   </div>
@@ -1339,6 +1342,19 @@ optgroup{color:var(--muted);font-style:normal}
     <span style="color:var(--muted)">~</span>
     <input type="date" class="field-input" id="lotTo" style="width:auto;padding:6px 10px;font-size:12px">
     <button class="btn btn-sm" onclick="runLotSearch('range')">기간 조회</button>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center;margin-bottom:12px">
+    <span style="font-size:12px;color:var(--muted);flex-shrink:0">🧩 결과 필터</span>
+    <input type="text" class="field-input" id="lotMatFilter" list="lotMatFilterList" autocomplete="off"
+      placeholder="자재 품번 입력 → 그 자재가 들어간 기록·자재 LOT만 표시" oninput="applyLotMatFilter()" style="flex:1;padding:6px 10px;font-size:13px">
+    <datalist id="lotMatFilterList"></datalist>
+    <button class="btn btn-sm" onclick="document.getElementById('lotMatFilter').value='';applyLotMatFilter()">✕</button>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:-4px 0 10px">
+    <span style="font-size:12px;color:var(--muted)">📥 지금 결과 다운로드</span>
+    <button class="btn btn-sm" onclick="exportLotResults('csv')" style="color:var(--accent3);border-color:var(--accent3)">📊 엑셀(CSV)</button>
+    <button class="btn btn-sm" onclick="exportLotResults('html')" style="color:var(--accent);border-color:var(--accent)">🌐 HTML</button>
+    <button class="btn btn-sm" onclick="exportLotResults('pdf')" style="color:var(--accent2);border-color:var(--accent2)">📄 PDF</button>
   </div>
 
   <div id="lotSummary"></div>
@@ -6772,8 +6788,86 @@ function buildLotLoadoutHtml(line, solo) {
 // ── 검색 ──
 function setLotMode(m) {
   _lotMode = m;
+  hideLotPartSuggest();
   document.querySelectorAll('#lotModeBtns .period-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
 }
+
+// ── 자재 품번 자동완성 (🔎 자동 · 🧩 자재 품번 모드에서 검색창에 입력할 때) ──
+// LOT 등록 앱에 등록된 자재 목록(materials)을 처음 입력할 때 한 번만 받아 온다
+let LOT_MATERIALS = null;  // [{ key, partNo, name, spec }]
+let _lotSuggestIdx = -1, _lotSuggestList = [];
+
+async function loadLotMaterials() {
+  if (LOT_MATERIALS) return;
+  LOT_MATERIALS = [];
+  try {
+    await connectLot();
+    const snap = await lotDb.collection('materials').get();
+    LOT_MATERIALS = snap.docs.map(d => d.data()).filter(m => m.partNo)
+      .map(m => ({ key: lotNorm(m.key || m.partNo), partNo: m.partNo, name: m.name || '', spec: m.spec || '' }));
+    if (document.activeElement?.id === 'lotQuery') renderLotPartSuggest();
+  } catch (e) { console.warn('[LOT] 자재 목록 불러오기 실패:', e); LOT_MATERIALS = null; }
+}
+
+function hideLotPartSuggest() {
+  const dd = document.getElementById('lotPartSuggest');
+  if (dd) dd.style.display = 'none';
+  _lotSuggestIdx = -1; _lotSuggestList = [];
+}
+
+function renderLotPartSuggest() {
+  const dd = document.getElementById('lotPartSuggest');
+  const q  = (document.getElementById('lotQuery').value || '').trim();
+  if (!dd || !['auto', 'part'].includes(_lotMode) || !q) { hideLotPartSuggest(); return; }
+  loadLotMaterials();
+  const nq = lotNorm(q), lq = q.toLowerCase();
+  const list = (LOT_MATERIALS || [])
+    .map(p => ({ p, pos: p.key.indexOf(nq), nameHit: `${p.name} ${p.spec}`.toLowerCase().includes(lq) }))
+    .filter(x => x.pos >= 0 || x.nameHit)
+    .sort((a, b) => (a.pos < 0) - (b.pos < 0) || a.pos - b.pos || a.p.partNo.localeCompare(b.p.partNo))
+    .slice(0, 20).map(x => x.p);
+  // 정확히 같은 품번 하나뿐이면 목록을 띄우지 않는다 (바코드·직접 입력을 방해하지 않게)
+  if (!list.length || (list.length === 1 && list[0].key === nq)) { hideLotPartSuggest(); return; }
+  _lotSuggestList = list;
+  if (_lotSuggestIdx >= list.length) _lotSuggestIdx = -1;
+  dd.innerHTML = list.map((p, i) => `
+    <div onmousedown="event.preventDefault();pickLotPart(${i})"
+      style="padding:9px 14px;cursor:pointer;display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--border);${i === _lotSuggestIdx ? 'background:var(--bg3)' : ''}"
+      onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='${i === _lotSuggestIdx ? 'var(--bg3)' : ''}'">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--accent);flex-shrink:0">🧩 ${escapeHtml(p.partNo)}</span>
+      <span style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.name || '')}${p.spec ? ` · ${escapeHtml(p.spec)}` : ''}</span>
+    </div>`).join('');
+  dd.style.display = 'block';
+}
+
+function pickLotPart(i) {
+  const p = _lotSuggestList[i];
+  if (!p) return;
+  document.getElementById('lotQuery').value = p.partNo;
+  hideLotPartSuggest();
+  runLotSearch();
+}
+
+function onLotQueryKey(e) {
+  const open = document.getElementById('lotPartSuggest')?.style.display === 'block' && _lotSuggestList.length;
+  if (open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    e.preventDefault();
+    const n = _lotSuggestList.length;
+    _lotSuggestIdx = e.key === 'ArrowDown' ? (_lotSuggestIdx + 1) % n : (_lotSuggestIdx - 1 + n) % n;
+    renderLotPartSuggest();
+    document.getElementById('lotPartSuggest').children[_lotSuggestIdx]?.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (e.key === 'Escape') { hideLotPartSuggest(); return; }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (open && _lotSuggestIdx >= 0) { pickLotPart(_lotSuggestIdx); return; }
+    hideLotPartSuggest();
+    runLotSearch();
+  }
+}
+
+document.addEventListener('click', e => { if (!e.target.closest?.('#lotQueryWrap')) hideLotPartSuggest(); });
 
 // 자재 바코드 원문(P품번Q수량S로트)을 찍었으면 LOT 부분만 꺼낸다
 function lotFromBarcode(q) {
@@ -6781,12 +6875,71 @@ function lotFromBarcode(q) {
   return m ? m[3] : q;
 }
 
+// ── 자재 LOT 부분 검색 ──
+// Firestore는 글자 일부로 찾을 수 없어서, 기간 안의 기록을 받아 와 이 기기에서 걸러 낸다.
+// · 생산일자(YYMMDD·YYYYMMDD)로 입력하면: 그날부터 90일 동안 등록된 기록 (자재는 생산 후에 쓰이므로)
+// · 그 밖의 일부 글자: 화면의 📅 기간 (비어 있으면 최근 30일)
+const LOT_PARTIAL_MAX = 2000;
+
+function lotDateOf(q) {
+  const m = q.match(/^(?:20)?(\d{2})(\d{2})(\d{2})$/);
+  if (!m) return null;
+  const y = 2000 + +m[1], mo = +m[2], d = +m[3];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const t = new Date(y, mo - 1, d);
+  return t.getMonth() === mo - 1 ? t : null;
+}
+
+const lotItemMatches = (it, key) => {
+  const k = String(key || '').toUpperCase();
+  if (!k) return false;
+  return String(it.lot || '').toUpperCase().includes(k) || String(it.date || '').toUpperCase() === k
+    || String(it.serial || '').toUpperCase() === k;
+};
+
+async function lotFetchMaterialPartial(q) {
+  const key = lotFromBarcode(q).trim().toUpperCase();
+  const d = lotDateOf(key);
+  let f, t, label, asc;
+  if (d) {
+    f = d.getTime(); t = Math.min(f + 90 * 86400000, Date.now() + 86400000); asc = true;
+    label = `생산일자 ${fmtLotTime(f).slice(0, 10)}부터 90일간 등록분`;
+  } else {
+    const to   = document.getElementById('lotTo').value || workDateStr();
+    const from = document.getElementById('lotFrom').value || workDateStr(new Date(Date.now() - 30 * 86400000));
+    f = new Date(from + 'T00:00:00').getTime(); t = new Date(to + 'T00:00:00').getTime() + 86400000; asc = false;
+    label = `📅 ${from} ~ ${to} 등록분`;
+  }
+  const snap = await lotDb.collection('records').where('at', '>=', f).where('at', '<', t)
+    .orderBy('at', asc ? 'asc' : 'desc').limit(LOT_PARTIAL_MAX).get();
+  const rows = snap.docs.map(x => ({ ...x.data(), id: x.id })).filter(r => (r.items || []).some(it => lotItemMatches(it, key)));
+  return { rows, label, capped: snap.size >= LOT_PARTIAL_MAX };
+}
+
+// 자재 품번 → 그 자재가 BOM에 있는 제품 → 그 제품 기록 중 실제로 그 자재가 들어간 기록
+// (기록에는 자재 품번 색인이 없어서 제품을 거쳐 찾는다)
+const lotMatItemMatches = (it, key) => it.materialKey === key || lotNorm(it.materialPartNo) === key;
+
+async function lotFetchByMaterial(q) {
+  const key = lotNorm(q);
+  if (!key) return [];
+  const prods = await lotDb.collection('products').where('materialKeys', 'array-contains', key).get();
+  const pkeys = [...new Set(prods.docs.map(d => d.data().key || d.id))];
+  const out = [];
+  for (let i = 0; i < pkeys.length; i += 30) {
+    const snap = await lotDb.collection('records').where('productKey', 'in', pkeys.slice(i, i + 30)).limit(500).get();
+    snap.docs.forEach(d => { const r = { ...d.data(), id: d.id }; if ((r.items || []).some(it => lotMatItemMatches(it, key))) out.push(r); });
+  }
+  return out;
+}
+
 async function lotFetch(mode, q) {
   const col = lotDb.collection('records');
   const take = snap => snap.docs.map(d => ({ ...d.data(), id: d.id }));
   if (mode === 'productLot')  return take(await col.where('productLot', '>=', q).where('productLot', '<', q + '').limit(300).get());
   if (mode === 'materialLot') return take(await col.where('lots', 'array-contains', lotFromBarcode(q)).limit(300).get());
-  if (mode === 'part')        return take(await col.where('productKey', '==', lotNorm(q)).limit(500).get());
+  if (mode === 'part')        return lotFetchByMaterial(q);
+  if (mode === 'product')     return take(await col.where('productKey', '==', lotNorm(q)).limit(500).get());
   if (mode === 'worker')      return take(await col.where('worker', '==', q).limit(500).get());
   return [];
 }
@@ -6794,6 +6947,7 @@ async function lotFetch(mode, q) {
 async function runLotSearch(kind) {
   const sumEl = document.getElementById('lotSummary'), resEl = document.getElementById('lotResults');
   const q = (document.getElementById('lotQuery').value || '').trim();
+  hideLotPartSuggest();
   resEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)">⏳ 조회 중…</div>';
   sumEl.innerHTML = '';
   try {
@@ -6807,15 +6961,33 @@ async function runLotSearch(kind) {
       rows = snap.docs.map(d => ({ ...d.data(), id: d.id }));
       mode = 'range'; title = `📅 ${from} ~ ${to}`;
     } else if (mode === 'auto') {
-      // 자동: 생산 LOT·자재 LOT·품번·작업자로 모두 찾아 합친다
-      const all = await Promise.all(['productLot', 'materialLot', 'part', 'worker'].map(m => lotFetch(m, q).catch(() => [])));
+      // 자동: 생산 LOT·자재 LOT·자재 품번·작업자·제품 품번으로 모두 찾아 합친다
+      const all = await Promise.all(['productLot', 'materialLot', 'part', 'worker', 'product'].map(m => lotFetch(m, q).catch(() => [])));
       const byId = new Map(); all.flat().forEach(r => byId.set(r.id, r));
       rows = [...byId.values()];
-      mode = all[1].length && !all[0].length && !all[2].length && !all[3].length ? 'materialLot' : 'auto';
+      const only = i => all.every((a, j) => j === i ? a.length : !a.length);
+      mode = only(1) ? 'materialLot' : only(2) ? 'part' : 'auto';
       title = `🔎 "${q}"`;
+      if (!rows.length) { // 아무것도 없으면 자재 LOT 일부로 다시 찾기
+        resEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)">⏳ 자재 LOT 일부로 찾는 중…</div>';
+        const p = await lotFetchMaterialPartial(q);
+        rows = p.rows; mode = 'materialLot';
+        title = `🔎 "${q}" 자재 LOT 부분 검색 · ${p.label}${p.capped ? ' · 기록이 많아 일부만 확인함' : ''}`;
+      }
     } else {
       rows = await lotFetch(mode, q);
       title = `🔎 "${q}"`;
+      if (!rows.length && mode === 'part') { // 자재 품번에 없으면 제품 품번으로
+        rows = await lotFetch('product', q);
+        mode = 'product';
+        if (rows.length) title = `🔎 "${q}" (제품 품번)`;
+      }
+      if (!rows.length && mode === 'materialLot') { // 정확히 일치하는 LOT가 없으면 일부·생산일자로 찾기
+        resEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)">⏳ 자재 LOT 일부로 찾는 중…</div>';
+        const p = await lotFetchMaterialPartial(q);
+        rows = p.rows;
+        title = `🔎 "${q}" 부분 검색 · ${p.label}${p.capped ? ' · 기록이 많아 일부만 확인함' : ''}`;
+      }
     }
     rows.sort((a, b) => (b.at || 0) - (a.at || 0));
     _lotRows = rows;
@@ -6825,40 +6997,83 @@ async function runLotSearch(kind) {
   }
 }
 
-function renderLotResults(rows, mode, q, title) {
+// LOT 추적 화면의 다운로드 버튼 — 헤더 📥 메뉴와 같은 기능 (필터 적용 상태 그대로)
+function exportLotResults(fmt) {
+  if (!_lotLast || !_lotLast.rows.length) { showToast('⚠️ 먼저 조회하세요 — 내보낼 결과가 없습니다'); return; }
+  exportCurrentPage(fmt);
+}
+
+// ── 결과 필터: 조회 결과 안에서 자재 품번으로 거르기 (서버를 다시 조회하지 않음) ──
+let _lotLast = null;
+const lotMatFilterFn = () => {
+  const fk = lotNorm(document.getElementById('lotMatFilter')?.value || '');
+  return fk ? it => lotNorm(it.materialPartNo).includes(fk) : null;
+};
+function applyLotMatFilter() {
+  if (_lotLast) renderLotResults(_lotLast.rows, _lotLast.mode, _lotLast.q, _lotLast.title);
+}
+
+function renderLotResults(allRows, mode, q, title) {
   const sumEl = document.getElementById('lotSummary'), resEl = document.getElementById('lotResults');
-  if (!rows.length) {
+  _lotLast = { rows: allRows, mode, q, title };
+  // 필터 자동완성 — 지금 결과에 들어 있는 자재 품번
+  const mats = new Map();
+  allRows.forEach(r => (r.items || []).forEach(it => { if (it.materialPartNo && !mats.has(it.materialPartNo)) mats.set(it.materialPartNo, it.materialName || ''); }));
+  document.getElementById('lotMatFilterList').innerHTML = [...mats].sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([no, name]) => `<option value="${escapeHtml(no)}">${escapeHtml(name)}</option>`).join('');
+  if (!allRows.length) {
     sumEl.innerHTML = '';
     resEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted)">📭 ${escapeHtml(title)} — 기록이 없습니다</div>`;
+    return;
+  }
+  const fItem = lotMatFilterFn();
+  const rows = fItem ? allRows.filter(r => (r.items || []).some(fItem)) : allRows;
+  const fVal = (document.getElementById('lotMatFilter').value || '').trim();
+  const fLots = fItem ? [...new Set(rows.flatMap(r => (r.items || []).filter(fItem).map(it => it.lot)))].sort() : [];
+  const filterHtml = fItem ? `<div style="font-size:13px;font-weight:700;color:var(--accent2);margin-bottom:6px">🧩 필터 "${escapeHtml(fVal)}" — 전체 ${allRows.length}건 중 ${rows.length}건 · 생산 LOT ${new Set(rows.map(r => r.productLot)).size}개 · 자재 LOT ${fLots.length}종</div>
+    ${fLots.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">${fLots.map(l => `<a class="lot-link" data-mode="materialLot" data-q="${escapeHtml(l)}" style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--accent2);border:1px solid var(--accent2);border-radius:10px;padding:1px 8px;cursor:pointer">${escapeHtml(l)}</a>`).join('')}</div>` : ''}` : '';
+  if (!rows.length) {
+    sumEl.innerHTML = `<div class="form-card" style="padding:10px 14px;margin-bottom:10px">${filterHtml}</div>`;
+    resEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted)">🧩 "${escapeHtml(fVal)}" 자재가 들어간 기록이 없습니다 (✕로 필터 해제)</div>`;
     return;
   }
   const lots  = new Set(rows.map(r => r.productLot));
   const parts = [...new Set(rows.map(r => `${r.productPartNo}${r.machine ? ' ' + r.machine : ''}`))];
   const ats   = rows.map(r => r.at).filter(Boolean);
   const range = ats.length ? `${fmtLotTime(Math.min(...ats)).slice(0, 10)} ~ ${fmtLotTime(Math.max(...ats)).slice(0, 10)}` : '';
-  // 자재 LOT 검색 = 영향 범위 (그 자재가 들어간 생산 LOT 전체)
-  const impact = mode === 'materialLot'
-    ? `<div style="font-size:13px;font-weight:700;color:var(--danger);margin-bottom:6px">⚠️ 영향 범위 — 자재 LOT <span style="font-family:'JetBrains Mono',monospace">${escapeHtml(lotFromBarcode(q))}</span> 이(가) 들어간 생산 LOT ${lots.size}개</div>` : '';
+  // 강조할 자재 줄: 자재 LOT 검색 = 그 LOT / 자재 품번 검색 = 그 자재 / 자동 = 둘 다
+  const lk = lotFromBarcode(q), mk = lotNorm(q);
+  const hitFn = mode === 'materialLot' ? it => lotItemMatches(it, lk)
+    : mode === 'part' ? it => lotMatItemMatches(it, mk)
+    : mode === 'auto' ? it => it.lot === lk || lotMatItemMatches(it, mk) : null;
+  // 자재 LOT·자재 품번 검색 = 영향 범위 (그 자재가 들어간 생산 LOT 전체)
+  const isImpact = mode === 'materialLot' || mode === 'part';
+  const matchedLots = isImpact ? [...new Set(rows.flatMap(r => (r.items || []).filter(hitFn).map(it => it.lot)))].sort() : [];
+  const matName = mode === 'part' ? (LOT_MATERIALS || []).find(m => m.key === mk)?.name || rows.flatMap(r => r.items || []).find(it => lotMatItemMatches(it, mk))?.materialName || '' : '';
+  const impact = isImpact
+    ? `<div style="font-size:13px;font-weight:700;color:var(--danger);margin-bottom:6px">⚠️ 영향 범위 — ${mode === 'part' ? '자재 품번' : '자재 LOT'} <span style="font-family:'JetBrains Mono',monospace">${escapeHtml(mode === 'part' ? q : lk)}</span>${matName ? ` ${escapeHtml(matName)}` : ''} 이(가) 들어간 생산 LOT ${lots.size}개${matchedLots.length ? ` <span style="font-weight:400;font-size:12px">(${mode === 'part' ? '사용된' : '해당'} 자재 LOT ${matchedLots.length}종)</span>` : ''}</div>
+      ${matchedLots.length > 1 ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">${matchedLots.map(l => `<a class="lot-link" data-mode="materialLot" data-q="${escapeHtml(l)}" style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--danger);border:1px solid var(--danger);border-radius:10px;padding:1px 8px;cursor:pointer">${escapeHtml(l)}</a>`).join('')}</div>` : ''}` : '';
   sumEl.innerHTML = `<div class="form-card" style="padding:10px 14px;margin-bottom:10px">
-    ${impact}
+    ${filterHtml}${impact}
     <div style="font-size:12px;color:var(--muted)">${escapeHtml(title)} · 기록 ${rows.length}건 · 생산 LOT ${lots.size}개 · 제품 ${parts.length}종 · ${range}${rows.length >= 300 ? ' · <b style="color:var(--warn)">결과가 많아 일부만 표시될 수 있음</b>' : ''}</div>
     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${parts.map(p => `<span style="font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1px 8px;font-family:'JetBrains Mono',monospace">${escapeHtml(p)}</span>`).join('')}</div>
   </div>`;
-  const hiLot = mode === 'materialLot' ? lotFromBarcode(q) : null;
-  resEl.innerHTML = rows.map(r => buildLotRecordHtml(r, hiLot)).join('');
+  resEl.innerHTML = rows.map(r => buildLotRecordHtml(r, hitFn, fItem)).join('');
 }
 
-function buildLotRecordHtml(r, hiLot) {
+function buildLotRecordHtml(r, hitFn, fItem) {
   const badges = [
     r.shiftStart ? `<span style="font-size:10px;color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:0 6px">${r.shiftStart === 'D' ? '주간' : '야간'} 첫 자재</span>` : '',
     r.replaced?.length ? `<span style="font-size:10px;color:var(--accent2);border:1px solid var(--accent2);border-radius:8px;padding:0 6px">교체 ${r.replaced.length}</span>` : '',
     r.tempLot ? `<span style="font-size:10px;color:var(--danger);border:1px solid var(--danger);border-radius:8px;padding:0 6px">임시번호</span>` : '',
   ].join(' ');
-  const items = (r.items || []).map(it => {
+  const allItems = r.items || [];
+  const shownItems = fItem ? allItems.filter(fItem) : allItems;
+  const items = shownItems.map(it => {
     const replaced = (r.replaced || []).includes(lotItemTag(it));
     const detail = [it.date, it.shift === 'D' ? '주간' : it.shift === 'N' ? '야간' : '', it.mold ? `차수 ${it.mold}` : '', it.serial ? `S/N ${it.serial}` : '', it.customer ? `고객사 ${it.customer}` : '']
       .filter(Boolean).join(' · ');
-    const hit = hiLot && it.lot === hiLot;
+    const hit = !!hitFn && hitFn(it);
     return `<tr style="${hit ? 'background:rgba(255,64,96,0.12)' : ''}">
       <td style="padding:4px 6px;font-family:'JetBrains Mono',monospace;white-space:nowrap">${escapeHtml(it.materialPartNo)}${it.slot ? ` <span style="color:var(--muted)">#${it.slot}</span>` : ''}</td>
       <td style="padding:4px 6px;color:var(--muted);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(it.materialName || '')}</td>
@@ -6880,6 +7095,7 @@ function buildLotRecordHtml(r, hiLot) {
     <div class="tbl-scroll"><table style="width:100%;border-collapse:collapse;font-size:12px">
       <thead><tr style="color:var(--muted);font-size:10px;text-align:left"><th style="padding:3px 6px">자재 품번</th><th style="padding:3px 6px">자재명</th><th style="padding:3px 6px">자재 LOT</th><th style="padding:3px 6px">교체</th><th style="padding:3px 6px;text-align:right">수량</th><th style="padding:3px 6px">일자·주야·차수·S/N</th></tr></thead>
       <tbody>${items}</tbody>
+      ${fItem && shownItems.length < allItems.length ? `<tfoot><tr><td colspan="6" style="padding:3px 6px;font-size:10px;color:var(--muted)">🧩 필터 — 자재 ${allItems.length}개 중 ${shownItems.length}개 표시</td></tr></tfoot>` : ''}
     </table></div>
     <div id="lotLink_${escapeHtml(r.id)}" style="display:none"></div>
   </div>`;
@@ -7131,7 +7347,8 @@ function onLotCameraCode(text) {
 // LOT 검색 결과 CSV (LOT 등록 앱 이력 내보내기와 같은 열 구성)
 function lotCsvRows() {
   const head = ['등록일시','제품품번','품명','생산LOT','호기','교대 첫 등록','작업자','자재품번','위치','자재명','자재LOT','교체','수량','생산일자','주야','차수','시리얼','고객사코드','비고'];
-  const body = _lotRows.flatMap(r => (r.items || []).map(it => [
+  const fItem = lotMatFilterFn();
+  const body = _lotRows.flatMap(r => (fItem ? (r.items || []).filter(fItem) : (r.items || [])).map(it => [
     r.at ? fmtLotTime(r.at) : '', r.productPartNo, r.productName || '', r.productLot, r.machine || '',
     r.shiftStart ? `${r.shiftStart === 'D' ? '주간' : '야간'} 첫 자재` : '', r.worker || '',
     it.materialPartNo, it.slot ? `#${it.slot}` : '', it.materialName || '', it.lot,
@@ -7195,6 +7412,10 @@ const UPDATE_NOTES = [
   '📝 일상점검 탭 추가 — LOT 옆에서 설비 일상점검 앱을 바로 사용',
   '🏭 라인 캐파 분석 — 가동시간 1분 이상인 실적만 가동횟수·가동일로 집계',
   '✏️ 고장(수리대기) 분석 — 고장 이력의 정지 시간을 직접 수정 가능 (총 정지·MTTR에 반영)',
+  '📦 자재 LOT 일부·생산일자(예: 261210)로도 검색 — 해당하는 자재 LOT 목록과 영향 범위 표시',
+  '📥 LOT 추적 화면에서 바로 엑셀(CSV)·HTML·PDF 다운로드',
+  '🧩 LOT 추적 결과 필터 — 자재 품번을 넣으면 그 자재가 들어간 기록·자재 LOT만 표시',
+  '🧩 LOT 추적 — 자재 품번으로 검색 (그 자재가 들어간 생산 LOT·사용된 자재 LOT 표시), 입력 시 자재 품번 자동완성',
 ];
 
 // ══ Service Worker 등록 ══

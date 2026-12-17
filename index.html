@@ -254,6 +254,8 @@ optgroup{color:var(--muted);font-style:normal}
 /* PAGES */
 .page{display:none}
 .page.active{display:block}
+.settings-sec{display:none}
+.settings-sec.active{display:block}
 
 /* SWIPE (좌우 스와이프로 탭/슬라이드 이동 시 들어오는 효과) */
 @keyframes swipe-from-right{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
@@ -423,16 +425,26 @@ optgroup{color:var(--muted);font-style:normal}
   <button class="tab-btn" onclick="showPage('dashboard',this)"><span class="tab-emoji">📊</span> 대시보드</button>
   <button class="tab-btn" onclick="showPage('input',this)"><span class="tab-emoji">✏️</span> 실적입력</button>
   <button class="tab-btn" onclick="showPage('history',this)"><span class="tab-emoji">📋</span> 이력조회</button>
-  <button class="tab-btn" onclick="showPage('products',this)"><span class="tab-emoji">🏷️</span> 품번관리</button>
-  <button class="tab-btn" onclick="showPage('codes',this)"><span class="tab-emoji">🔢</span> 코드관리</button>
-  <button class="tab-btn" onclick="showPage('line-mgmt',this)"><span class="tab-emoji">🔧</span> 라인관리</button>
   <button class="tab-btn" onclick="showPage('schedule',this)"><span class="tab-emoji">🗓️</span> 생산일정</button>
   <button class="tab-btn" onclick="showPage('analysis',this)"><span class="tab-emoji">📈</span> 분석</button>
   <button class="tab-btn" onclick="showPage('lot',this)"><span class="tab-emoji">🔗</span> LOT 추적</button>
   <button class="tab-btn" onclick="showPage('daily',this)"><span class="tab-emoji">📝</span> 일상점검</button>
+  <button class="tab-btn" onclick="showPage('settings',this)"><span class="tab-emoji">⚙️</span> 설정</button>
 </nav>
 
 <main>
+
+<!-- ══════════════════════════════════════
+     PAGE : 설정 (품번관리 · 코드관리 · 라인관리를 한 탭에서)
+     각 화면(#page-products 등)은 아래 원래 자리에 두고, 설정 탭일 때 고른 것만 보인다
+══════════════════════════════════════ -->
+<div class="page" id="page-settings">
+  <div class="period-toggle" id="settingsSubBtns" style="margin-bottom:16px">
+    <button class="period-btn" data-sub="products" onclick="showSettingsSub('products')">🏷️ 품번관리</button>
+    <button class="period-btn" data-sub="codes" onclick="showSettingsSub('codes')">🔢 코드&amp;불량유형 관리</button>
+    <button class="period-btn" data-sub="line-mgmt" onclick="showSettingsSub('line-mgmt')">🔧 라인관리</button>
+  </div>
+</div>
 
 <!-- ══════════════════════════════════════
      PAGE 0 : 라인 가동현황
@@ -461,6 +473,7 @@ optgroup{color:var(--muted);font-style:normal}
       <option value="3">3장씩</option>
       <option value="4">4장씩</option>
     </select>
+    <button class="slide-toggle-btn page-cycle-btn" onclick="togglePageCycle()" title="현황판 모드 — 가동현황과 대시보드를 번갈아 자동으로 보여 줌 (가동현황 카드를 한 바퀴 → 대시보드 품번을 한 바퀴 → 다시 가동현황)">📺 현황판 모드</button>
     <span style="font-size:11px;color:var(--muted)" id="slidePageLabel"></span>
     <div class="slide-progress-wrap"><div class="slide-progress-fill" id="slideProgressFill"></div></div>
     <div class="slide-page-dots" id="slidePageDots"></div>
@@ -482,7 +495,7 @@ optgroup{color:var(--muted);font-style:normal}
 <!-- ══════════════════════════════════════
      PAGE 0-B : 라인 관리
 ══════════════════════════════════════ -->
-<div class="page" id="page-line-mgmt">
+<div class="settings-sec" id="page-line-mgmt">
   <div class="section-title">🔧 라인 관리</div>
   <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
     <button class="btn btn-primary" onclick="openLineModal()" style="flex:1;padding:12px;background:linear-gradient(135deg,var(--accent3),#44cc44);color:#000;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer">➕ 라인 추가</button>
@@ -499,7 +512,15 @@ optgroup{color:var(--muted);font-style:normal}
   <div class="section-title">📊 OEE 현황</div>
 
   <!-- 품번 필터 -->
-  <select class="dash-filter-select" id="dashFilterSelect" onchange="setDashFilter(this.value)"></select>
+  <div style="display:flex;gap:6px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+    <select class="dash-filter-select" id="dashFilterSelect" onchange="setDashFilter(this.value)" style="flex:1;min-width:200px;margin-bottom:0"></select>
+    <button class="slide-toggle-btn" id="dashRotateBtn" onclick="toggleDashRotate()" title="어제(없으면 가장 최근 날짜) 가동한 품번을 생산량 많은 순으로 자동으로 넘겨 보기">▶ 품번 자동 전환</button>
+    <select class="slide-interval-select" id="dashRotateSec" onchange="setDashRotateSec(+this.value)">
+      <option value="5">5초</option><option value="10">10초</option><option value="15">15초</option><option value="30">30초</option><option value="60">60초</option>
+    </select>
+    <span id="dashRotateLabel" style="font-size:11px;color:var(--muted)"></span>
+    <button class="slide-toggle-btn page-cycle-btn" onclick="togglePageCycle()" title="현황판 모드 — 가동현황과 대시보드를 번갈아 자동으로 보여 줌 (가동현황 카드를 한 바퀴 → 대시보드 품번을 한 바퀴 → 다시 가동현황)">📺 현황판 모드</button>
+  </div>
   <div id="dashFilterReset" style="display:none;align-items:center;gap:8px;margin:6px 0 -2px">
     <span style="font-size:12px;color:var(--accent);font-weight:700" id="dashFilterLabel"></span>
     <button onclick="setDashFilter('all')" style="border:none;background:rgba(0,212,255,0.12);color:var(--accent);border-radius:20px;font-size:11px;font-weight:700;padding:3px 10px;cursor:pointer;font-family:'Noto Sans KR',sans-serif">✕ 전체 보기</button>
@@ -636,7 +657,7 @@ optgroup{color:var(--muted);font-style:normal}
     <button class="btn btn-sm" onclick="setDeviceName()" style="padding:12px;font-size:13px;justify-content:center">📱 이 기기 이름: <span id="deviceNameLabel"></span></button>
   </div>
   <div style="font-size:11px;color:var(--muted);padding:4px 4px 0;line-height:1.5">
-    🔐 PIN을 설정하면 🏷️품번 · 🔢코드 · 🔧라인관리 화면에 들어갈 때 PIN을 묻습니다 (입력 후 10분간 유지 · 가져오기·전체 복원도 PIN 필요).
+    🔐 PIN을 설정하면 ⚙️설정 탭(🏷️품번 · 🔢코드 · 🔧라인관리)에 들어갈 때 PIN을 묻습니다 (입력 후 10분간 유지 · 가져오기·전체 복원도 PIN 필요).
     📱 기기 이름은 변경 기록에 "누가(어느 기기에서)" 바꿨는지 표시하는 데 쓰입니다.
   </div>
   </div>
@@ -850,7 +871,7 @@ optgroup{color:var(--muted);font-style:normal}
 <!-- ══════════════════════════════════════
      PAGE 4 : 품번관리
 ══════════════════════════════════════ -->
-<div class="page" id="page-products">
+<div class="settings-sec" id="page-products">
   <div class="section-title">🏷️ 품번 관리</div>
   <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
     <button class="btn btn-primary" onclick="openProductModal()" style="flex:1">➕ 품번 추가</button>
@@ -862,8 +883,8 @@ optgroup{color:var(--muted);font-style:normal}
 <!-- ══════════════════════════════════════
      PAGE 5 : 코드관리
 ══════════════════════════════════════ -->
-<div class="page" id="page-codes">
-  <div class="section-title">🔢 코드 관리</div>
+<div class="settings-sec" id="page-codes">
+  <div class="section-title">🔢 코드 &amp; 불량유형 관리</div>
 
   <!-- 유형 설명 -->
   <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">
@@ -1434,13 +1455,11 @@ optgroup{color:var(--muted);font-style:normal}
     <button class="bnav-btn" onclick="showPage('dashboard',null,'dashboard')"><span class="bnav-icon">📊</span>대시보드</button>
     <button class="bnav-btn" onclick="showPage('input',null,'input')"><span class="bnav-icon">✏️</span>실적입력</button>
     <button class="bnav-btn" onclick="showPage('history',null,'history')"><span class="bnav-icon">📋</span>이력</button>
-    <button class="bnav-btn" onclick="showPage('products',null,'products')"><span class="bnav-icon">🏷️</span>품번</button>
-    <button class="bnav-btn" onclick="showPage('codes',null,'codes')"><span class="bnav-icon">🔢</span>코드</button>
-    <button class="bnav-btn" onclick="showPage('line-mgmt',null,'line-mgmt')"><span class="bnav-icon">🔧</span>라인관리</button>
     <button class="bnav-btn" onclick="showPage('schedule',null,'schedule')"><span class="bnav-icon">🗓️</span>생산일정</button>
     <button class="bnav-btn" onclick="showPage('analysis',null,'analysis')"><span class="bnav-icon">📈</span>분석</button>
     <button class="bnav-btn" onclick="showPage('lot',null,'lot')"><span class="bnav-icon">🔗</span>LOT</button>
     <button class="bnav-btn" onclick="showPage('daily',null,'daily')"><span class="bnav-icon">📝</span>일상점검</button>
+    <button class="bnav-btn" onclick="showPage('settings',null,'settings')"><span class="bnav-icon">⚙️</span>설정</button>
   </div>
 </nav>
 
@@ -2088,12 +2107,33 @@ function onDateInput() {
 }
 
 // ══ 탭 전환 ══
-const PAGE_ORDER = ['lines','dashboard','input','history','products','codes','line-mgmt','schedule','analysis','lot','daily'];
+const PAGE_ORDER = ['lines','dashboard','input','history','schedule','analysis','lot','daily','settings'];
+
+// 설정 탭 안의 화면 (품번관리 · 코드관리 · 라인관리) — 마지막으로 본 화면을 기기별로 기억
+const SETTINGS_SUBS = ['products', 'codes', 'line-mgmt'];
+let _settingsSub = SETTINGS_SUBS.includes(localStorage.getItem('mc_settings_sub')) ? localStorage.getItem('mc_settings_sub') : 'products';
+
+function showSettingsSub(sub) {
+  if (!SETTINGS_SUBS.includes(sub)) sub = 'products';
+  _settingsSub = sub;
+  localStorage.setItem('mc_settings_sub', sub);
+  SETTINGS_SUBS.forEach(s => document.getElementById('page-' + s)?.classList.toggle('active', s === sub));
+  document.querySelectorAll('#settingsSubBtns .period-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
+  if (sub === 'line-mgmt') renderLineMgmt();
+  const exportWrap = document.getElementById('exportWrap');
+  if (exportWrap) exportWrap.style.display = EXPORT_PAGES[sub] ? 'block' : 'none';
+}
+
+// 다운로드 대상 화면 이름 (설정 탭이면 그 안에서 고른 화면)
+function currentExportPage() {
+  return _navCurrentPage === 'settings' ? _settingsSub : _navCurrentPage;
+}
 
 // 관리자 PIN이 필요한 화면 (PIN 미설정 시에는 그대로 열림)
-const ADMIN_PAGES = ['products', 'codes', 'line-mgmt'];
+const ADMIN_PAGES = ['settings'];
 
 function showPage(name, tabEl, bnavId) {
+  if (SETTINGS_SUBS.includes(name)) { _settingsSub = name; name = 'settings'; } // 예전 이름으로 불러도 설정 탭으로
   if (ADMIN_PAGES.includes(name) && SETTINGS.adminPinHash && Date.now() >= _adminUntil) {
     _navIgnorePop = false; // 뒤로가기로 들어온 경우 다음 화면 기록이 무시되지 않도록
     openPinModal('check', () => showPage(name, tabEl, bnavId));
@@ -2101,6 +2141,7 @@ function showPage(name, tabEl, bnavId) {
   }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
+  if (name !== 'settings') SETTINGS_SUBS.forEach(s => document.getElementById('page-' + s)?.classList.remove('active'));
 
   const idx = PAGE_ORDER.indexOf(name);
   document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
@@ -2111,12 +2152,12 @@ function showPage(name, tabEl, bnavId) {
   if (name === 'input')     renderDraftList();
   if (name === 'analysis') requestAnimationFrame(renderAnalysis);
   if (name === 'lines') renderLineStatus();
-  if (name === 'line-mgmt') renderLineMgmt();
   if (name === 'schedule')  renderScheduleList();
   if (name === 'lot')       initLotPage();
   if (name === 'daily')     initDailyPage();
   const exportWrap = document.getElementById('exportWrap');
   if (exportWrap) exportWrap.style.display = EXPORT_PAGES[name] ? 'block' : 'none';
+  if (name === 'settings') showSettingsSub(_settingsSub);
   closeExportMenu();
 
   // 안전장치: 어느 탭으로 이동하든(가동현황이 아니어도) 자동 전환이 켜져 있으면 타이머가
@@ -2334,7 +2375,7 @@ function exportCsv(name) {
 
 function exportCurrentPage(fmt) {
   closeExportMenu();
-  const name = _navCurrentPage;
+  const name = currentExportPage();
   if (!EXPORT_PAGES[name]) { showToast('⚠️ 이 화면은 다운로드를 지원하지 않습니다'); return; }
   if (fmt === 'csv') { exportCsv(name); return; }
   const html = buildExportHtml(name, fmt === 'pdf');
@@ -2451,13 +2492,154 @@ function updateRing(id, valId, pct) {
 let dashFilter = 'all';
 let selectedRecIdx = null;
 
+// ── 품번 자동 전환 — 최근 가동 품번(어제, 없으면 가장 최근 날짜)을 생산량 많은 순으로 하나씩 보여 준다 ──
+// 켜고 끄는 상태·간격은 기기별 저장. 품번을 직접 고르거나 실적 줄을 누르면 자동 전환이 멈춘다.
+let _dashRotate      = localStorage.getItem('mc_dash_rotate') === '1';
+let _dashRotateSec   = +(localStorage.getItem('mc_dash_rotate_sec') || 10);
+let _dashRotateIdx   = 0;
+let _dashRotateTimer = null;
+let _dashRotateInfo  = null; // { date, parts }
+
+function localDateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function dashRotateList() {
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  let date = localDateStr(y);
+  let recs = RECORDS.filter(r => r.date === date);
+  if (!recs.length) {
+    date = RECORDS.map(r => r.date).filter(Boolean).sort().pop();
+    if (!date) return { date: null, parts: [] };
+    recs = RECORDS.filter(r => r.date === date);
+  }
+  const qty = {};
+  recs.forEach(r => { qty[r.partNo] = (qty[r.partNo] || 0) + (r.qty || 0); });
+  return { date, parts: Object.keys(qty).sort((a, b) => qty[b] - qty[a]) };
+}
+
+function dashRotateStep(advance) {
+  const info = dashRotateList();
+  if (!info.parts.length) { stopDashRotate(); showToast('⚠️ 최근 가동한 품번이 없습니다'); return; }
+  // 목록이 바뀌어도(새 실적 등) 보고 있던 품번에서 이어서 넘긴다
+  const cur = _dashRotateInfo?.parts[_dashRotateIdx];
+  const at = info.parts.indexOf(cur);
+  _dashRotateIdx = at >= 0 ? at : 0;
+  if (advance && at >= 0) _dashRotateIdx = (_dashRotateIdx + 1) % info.parts.length;
+  _dashRotateInfo = info;
+  dashFilter = info.parts[_dashRotateIdx];
+  selectedRecIdx = null;
+  renderDashboard();
+}
+
+function updateDashRotateUI() {
+  const btn = document.getElementById('dashRotateBtn');
+  if (btn) { btn.textContent = _dashRotate ? '⏹ 전환 중지' : '▶ 품번 자동 전환'; btn.classList.toggle('on', _dashRotate); }
+  const sel = document.getElementById('dashRotateSec');
+  if (sel) sel.value = String(_dashRotateSec);
+  const lbl = document.getElementById('dashRotateLabel');
+  if (lbl) lbl.textContent = _dashRotate && _dashRotateInfo?.parts.length ? `${_dashRotateIdx + 1}/${_dashRotateInfo.parts.length}` : '';
+}
+
+function startDashRotate() {
+  _dashRotate = true;
+  localStorage.setItem('mc_dash_rotate', '1');
+  if (_dashRotateTimer) clearInterval(_dashRotateTimer);
+  _dashRotateInfo = null; _dashRotateIdx = 0;
+  dashRotateStep(false);
+  if (!_dashRotate) return; // 품번이 없어 바로 멈춘 경우
+  _dashRotateTimer = setInterval(() => {
+    // 대시보드를 보고 있을 때만 넘긴다
+    if (_navCurrentPage === 'dashboard' && document.visibilityState === 'visible') dashRotateStep(true);
+  }, _dashRotateSec * 1000);
+  updateDashRotateUI();
+}
+
+function stopDashRotate() {
+  _dashRotate = false;
+  localStorage.setItem('mc_dash_rotate', '0');
+  if (_dashRotateTimer) { clearInterval(_dashRotateTimer); _dashRotateTimer = null; }
+  _dashRotateInfo = null;
+  updateDashRotateUI();
+}
+
+function toggleDashRotate() {
+  if (_dashRotate) { stopDashRotate(); dashFilter = 'all'; selectedRecIdx = null; renderDashboard(); }
+  else startDashRotate();
+}
+
+function setDashRotateSec(sec) {
+  _dashRotateSec = sec;
+  localStorage.setItem('mc_dash_rotate_sec', String(sec));
+  if (_dashRotate) startDashRotate();
+}
+
+// ── 화면 순환: 가동현황 ↔ 대시보드 번갈아 자동 전환 (기기별 저장) ──
+// 가동현황 = 자동 전환 카드를 한 바퀴(꺼져 있으면 전환 간격 1번), 대시보드 = 품번 자동 전환 한 바퀴(꺼져 있으면 간격 1번)
+// 다른 탭을 직접 열어 두면 그동안은 넘기지 않고 기다린다.
+let _pageCycle = localStorage.getItem('mc_page_cycle') === '1';
+let _pageCycleTimer = null;
+
+function pageCycleDwellSec(page) {
+  if (page === 'lines') return _slideInterval * (_slideActive ? Math.max(1, slideTotalPages()) : 1);
+  const n = _dashRotate ? Math.max(1, dashRotateList().parts.length) : 1;
+  return _dashRotateSec * n;
+}
+
+function schedulePageCycle(sec) {
+  if (_pageCycleTimer) clearTimeout(_pageCycleTimer);
+  _pageCycleTimer = setTimeout(pageCycleTick, sec * 1000);
+}
+
+function pageCycleTick() {
+  if (!_pageCycle) return;
+  const cur = _navCurrentPage;
+  // 다른 탭을 보고 있거나 팝업이 열려 있으면 넘기지 않고 잠시 뒤 다시 확인
+  if (!['lines', 'dashboard'].includes(cur) || navGetOpenModalId()) { schedulePageCycle(5); return; }
+  pageCycleGo(cur === 'lines' ? 'dashboard' : 'lines');
+}
+
+function pageCycleGo(page) {
+  _navReplace = true;
+  showPage(page);
+  if (page === 'lines') {
+    _slidePage = 0;
+    if (_slideActive) startSlideTimer();
+    renderSlicedLineStatus();
+  } else {
+    if (_dashRotate) startDashRotate(); // 첫 품번부터 다시
+    else renderDashboard();
+  }
+  schedulePageCycle(pageCycleDwellSec(page));
+}
+
+function updatePageCycleUI() {
+  document.querySelectorAll('.page-cycle-btn').forEach(b => {
+    b.classList.toggle('on', _pageCycle);
+    b.textContent = _pageCycle ? '⏹ 현황판 모드 중지' : '📺 현황판 모드';
+  });
+}
+
+function togglePageCycle() {
+  _pageCycle = !_pageCycle;
+  localStorage.setItem('mc_page_cycle', _pageCycle ? '1' : '0');
+  if (_pageCycleTimer) { clearTimeout(_pageCycleTimer); _pageCycleTimer = null; }
+  updatePageCycleUI();
+  if (!_pageCycle) { showToast('⏹ 현황판 모드 중지'); return; }
+  showToast('📺 현황판 모드 시작 — 가동현황 ↔ 대시보드 자동 전환');
+  const cur = ['lines', 'dashboard'].includes(_navCurrentPage) ? _navCurrentPage : null;
+  if (cur) schedulePageCycle(pageCycleDwellSec(cur)); else pageCycleGo('lines');
+}
+
 function setDashFilter(partNo) {
+  if (_dashRotate) stopDashRotate(); // 직접 고르면 자동 전환 중지
   dashFilter = partNo;
   selectedRecIdx = null;
   renderDashboard();
 }
 
 function selectDashRecord(idx) {
+  if (_dashRotate) stopDashRotate(); // 실적 줄을 눌러 자세히 볼 때는 자동 전환 중지
   selectedRecIdx = (selectedRecIdx === idx) ? null : idx;
   renderDashboard();
 }
@@ -2521,6 +2703,7 @@ function renderDashPlan() {
 
 function renderDashboard() {
   buildDashFilterBtns();
+  updateDashRotateUI();
   renderDashPlan();
 
   const base = dashFilter === 'all' ? RECORDS : RECORDS.filter(r => r.partNo === dashFilter);
@@ -2540,24 +2723,40 @@ function renderDashboard() {
     return;
   }
 
-  let calc, last, oeeCaption = '';
+  let calc, last, oeeCaption = '', titleBadge = '';
+  const WEEK_KO = ['일','월','화','수','목','금','토'];
+  const dayLabel = ds => `${ds} (${WEEK_KO[new Date(ds + 'T00:00:00').getDay()]})`;
+  const rangeLabel = recs => { const ds = recs.map(r => r.date).sort(); return ds.length ? (ds[0] === ds[ds.length - 1] ? ds[0] : `${ds[0]} ~ ${ds[ds.length - 1]}`) : ''; };
   const selRec = (selectedRecIdx !== null) ? RECORDS[selectedRecIdx] : null;
   if (selRec) {
     calc = [selRec];
     last = selRec;
     oeeCaption = '선택한 실적 기준';
+    titleBadge = `${dayLabel(selRec.date)} ${shiftLabel(selRec.shift)} · ${selRec.partNo}`;
+  } else if (_dashRotate && _dashRotateInfo && dashFilter === _dashRotateInfo.parts[_dashRotateIdx]
+             && base.some(r => r.date === _dashRotateInfo.date)) {
+    // 품번 자동 전환 중 — 그 품번의 최근 가동일(어제 등) 실적 기준
+    const d = _dashRotateInfo.date;
+    calc = base.filter(r => r.date === d);
+    last = sortRecordsByLatest(calc)[0];
+    oeeCaption = `${d.slice(5).replace('-', '/')} 실적 기준 · 품번 자동 전환 ${_dashRotateIdx + 1}/${_dashRotateInfo.parts.length}`;
+    titleBadge = `${dayLabel(d)} · ${dashFilter} (${_dashRotateIdx + 1}/${_dashRotateInfo.parts.length})`;
   } else if (dashFilter !== 'all') {
     // 품번이 선택된 경우 — 해당 품번의 전체 누적 평균 OEE
     calc = base;
     last = sortRecordsByDateDesc(base)[0];
     oeeCaption = '해당 품번 전체 누적 기준';
+    titleBadge = `${dashFilter} · 전체 누적 ${rangeLabel(base)}`;
   } else {
     // 선택이 없는 경우 — 어제 날짜 전체 품번 평균 OEE
-    const yesterdayStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    // 달력 기준 어제 (한국 시간) — toISOString()은 UTC라 자정~09시에 이틀 전 날짜가 되던 문제 수정
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const yesterdayStr = `${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;
     const yestBase = base.filter(r => r.date === yesterdayStr);
     calc = yestBase.length ? yestBase : base;
     last = sortRecordsByDateDesc(base)[0];
-    oeeCaption = yestBase.length ? '어제 실적 기준' : '전체 누적 기준 (어제 실적 없음)';
+    oeeCaption = yestBase.length ? `어제(${yesterdayStr.slice(5).replace('-', '/')}) 실적 기준` : `전체 누적 기준 (어제 ${yesterdayStr.slice(5).replace('-', '/')} 실적 없음)`;
+    titleBadge = yestBase.length ? `${dayLabel(yesterdayStr)} · 어제` : `전체 누적 ${rangeLabel(base)}`;
   }
   const captionEl = document.getElementById('oeeBasisCaption');
   if (captionEl) captionEl.textContent = oeeCaption;
@@ -2580,13 +2779,9 @@ function renderDashboard() {
   updateRing('ringPerf',  'ringPerfVal',  avgPerf);
   updateRing('ringQual',  'ringQualVal',  avgQual);
 
-  // 생산 현황 타이틀 — 선택된 레코드 배지
+  // 생산 현황 타이틀 — 어느 날짜(기간) 기준인지 배지로 표시
   const titleEl = document.getElementById('prodStatusTitle');
-  if (selRec) {
-    titleEl.innerHTML = `📦 생산 현황 <span style="font-size:11px;color:var(--accent);background:rgba(0,212,255,0.12);border:1px solid rgba(0,212,255,0.3);border-radius:12px;padding:2px 9px;font-weight:700;vertical-align:middle">${selRec.date.slice(5)} ${shiftLabel(selRec.shift)} · ${selRec.partNo}</span>`;
-  } else {
-    titleEl.textContent = '📦 생산 현황';
-  }
+  titleEl.innerHTML = `📦 생산 현황 <span style="font-size:12px;color:var(--accent);background:rgba(0,212,255,0.12);border:1px solid rgba(0,212,255,0.3);border-radius:12px;padding:2px 10px;font-weight:700;vertical-align:middle;letter-spacing:0;font-family:'Noto Sans KR',sans-serif">📅 ${escapeHtml(titleBadge)}</span>`;
 
   // 시간 분포 바
   const lossColors = ['#ff4060','#ff6b35','#ffcc00','#8866ff','#44aaff','#66bbff','#88ccff','#6b7fa3'];
@@ -6479,8 +6674,10 @@ function navGetOpenModalId() {
 }
 
 // 탭 전환 시 호출 (showPage 내부에서 사용)
+let _navReplace = false; // 화면 순환처럼 자동으로 넘길 때는 뒤로가기 기록을 쌓지 않는다
 function navPushPage(name) {
   if (_navIgnorePop) { _navIgnorePop = false; _navCurrentPage = name; return; }
+  if (_navReplace) { _navReplace = false; _navCurrentPage = name; history.replaceState({ type: 'page', name }, '', ''); return; }
   if (name === _navCurrentPage && history.state && history.state.type === 'page') return;
   _navCurrentPage = name;
   history.pushState({ type: 'page', name }, '', '');
@@ -7521,7 +7718,7 @@ function lotCsvRows() {
   return [head, ...body];
 }
 
-// 관리자 PIN은 품번·코드·라인관리 화면 "접근"에만 적용 (showPage의 ADMIN_PAGES 참고).
+// 관리자 PIN은 설정 탭(품번·코드·라인관리) "접근"에만 적용 (showPage의 ADMIN_PAGES 참고).
 // 가져오기는 파일 내용으로 품번·손실코드를 통째로 덮어써 화면 잠금을 우회할 수 있어 함께 보호한다.
 guardAdmin(['importData']);
 
@@ -7545,6 +7742,9 @@ document.addEventListener('DOMContentLoaded', () => {
     renderProductList();
     syncProductSelect();
     renderDashboard();
+    if (_dashRotate) startDashRotate(); // 이 기기에서 켜 두었으면 다시 시작
+    updatePageCycleUI();
+    if (_pageCycle) schedulePageCycle(pageCycleDwellSec('lines')); // 앱은 가동현황에서 시작
     renderHistory();
     renderScheduleList();
     renderLineStatus();
@@ -7570,6 +7770,10 @@ document.addEventListener('DOMContentLoaded', () => {
 // 배너에는 오늘(UPDATE_DATE) 바꾼 내용만 표시 — 날짜가 바뀌면 목록을 통째로 새로 쓴다 (전날 항목은 지움)
 const UPDATE_DATE = '2026-12-17';
 const UPDATE_NOTES = [
+  '📺 현황판 모드 — 가동현황 카드 한 바퀴 → 대시보드 품번 한 바퀴를 번갈아 자동 전환',
+  '🔄 대시보드 OEE 현황 — 품번 자동 전환 (어제 가동한 품번을 생산량 순으로 하나씩, 5~60초 간격)',
+  '📊 대시보드 생산 현황 제목에 기준 날짜 표시 (예: 📅 2026-12-16 (수) · 어제) · 자정~오전 9시에 "어제"가 이틀 전으로 잡히던 문제 수정',
+  '⚙️ 설정 탭 추가 — 품번관리·코드&불량유형 관리·라인관리를 설정 탭 하나로 통합 (일상점검 뒤)',
   '🔧 고장(수리대기) 분석 — 라인을 누르면 그 라인의 고장 이력이 팝업으로 열림 · 기본은 고장 난 라인만 표시 (📋 전체 라인으로 전환)',
   '🗑️ 고장(수리대기) 분석 — 고장 이력 삭제 가능 (연습·잘못 누른 기록 정리)',
   '📱 일상점검 탭 — 모바일에서 일상점검 앱 메뉴가 하단 메뉴에 가려지지 않게 화면 높이 자동 맞춤',

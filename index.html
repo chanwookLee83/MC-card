@@ -1267,16 +1267,24 @@ optgroup{color:var(--muted);font-style:normal}
       <button id="downtimeToggle" onclick="toggleDowntimePanel()" style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;color:var(--muted);font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;padding:5px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0"></button>
     </div>
     <div id="downtimeBody">
-      <input type="month" id="downtimeMonth" class="field-input" style="width:auto;padding:6px 10px;font-size:12px;margin-bottom:14px" onchange="renderDowntimeAnalysis()">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
+        <input type="month" id="downtimeMonth" class="field-input" style="width:auto;padding:6px 10px;font-size:12px" onchange="renderDowntimeAnalysis()">
+        <div class="period-toggle" id="downtimeViewBtns" style="margin-bottom:0;flex:0 1 auto">
+          <button class="period-btn" data-view="fault" onclick="setDowntimeView(false)" style="padding:5px 12px">🔧 고장 라인만</button>
+          <button class="period-btn" data-view="all" onclick="setDowntimeView(true)" style="padding:5px 12px">📋 전체 라인</button>
+        </div>
+      </div>
       <div class="tbl-scroll">
         <table class="hist-table">
           <thead><tr><th>라인</th><th>고장 횟수</th><th>총 정지(분)</th><th>평균 수리시간 (MTTR)</th><th>평균 고장간격 (MTBF)</th></tr></thead>
           <tbody id="downtimeTableBody"></tbody>
         </table>
       </div>
-      <div style="font-size:10px;color:var(--muted);margin:4px 0 12px">※ MTBF = 해당 월 실적 가동시간 합계 ÷ 고장 횟수 · 진행 중인 고장은 현재까지 시간으로 계산</div>
-      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">📋 고장 이력 (최근순)</div>
-      <div id="downtimeEventList"></div>
+      <div style="font-size:10px;color:var(--muted);margin:4px 0 12px">※ 라인을 누르면 그 라인의 고장 이력이 팝업으로 열립니다 · MTBF = 해당 월 실적 가동시간 합계 ÷ 고장 횟수 · 진행 중인 고장은 현재까지 시간으로 계산</div>
+      <details id="downtimeAllDetails" ontoggle="_downtimeListOpen=this.open">
+        <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);padding:6px 2px" id="downtimeAllSummary">📋 이 달 전체 고장 이력 (최근순)</summary>
+        <div id="downtimeEventList"></div>
+      </details>
     </div>
   </div>
 
@@ -1377,8 +1385,20 @@ optgroup{color:var(--muted);font-style:normal}
     <button class="btn btn-sm" onclick="openDailyApp()" style="color:var(--accent2);border-color:var(--accent2)">↗ 새 창으로 열기</button>
   </div>
   <iframe id="dailyFrame" title="설비 일상점검" allow="camera; fullscreen; clipboard-write"
-    style="width:100%;height:calc(100dvh - 190px);min-height:480px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;display:block"></iframe>
+    style="width:100%;height:calc(100dvh - 190px);border:1px solid var(--border);border-radius:var(--radius);background:#fff;display:block"></iframe>
   <div style="font-size:11px;color:var(--muted);margin-top:6px">화면이 안 뜨거나 카메라 스캔이 안 되면 ↗ 새 창으로 열기를 누르세요.</div>
+</div>
+
+<!-- 라인별 고장 이력 모달 -->
+<div class="modal-overlay" id="downtimeLineModal" style="display:none;align-items:flex-start;overflow-y:auto">
+  <div class="modal-box" style="border:1px solid var(--warn);margin:auto;max-width:620px">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--warn)" id="downtimeLineModalTitle">🔧 고장 이력</div>
+      <button class="modal-close" onclick="closeDowntimeLineModal()">✕</button>
+    </div>
+    <div id="downtimeLineModalSummary" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
+    <div id="downtimeLineModalList" style="max-height:65vh;overflow-y:auto"></div>
+  </div>
 </div>
 
 <!-- 카메라 스캔 모달 -->
@@ -2031,6 +2051,17 @@ function sortRecordsByDateDesc(records) {
   return [...records].sort((a, b) => {
     if (a.date !== b.date) return b.date.localeCompare(a.date);
     return SHIFT_SORT_ORDER(b.shift) - SHIFT_SORT_ORDER(a.shift);
+  });
+}
+
+// "가장 최근에 한 작업" 순서 — 야간은 같은 날짜 주간이 끝난 뒤(20시~다음날 08시)에 하므로 야간을 먼저 둔다.
+// 같은 날짜·같은 교대면 나중에 저장한 실적(Firebase 키가 큰 쪽)을 먼저.
+function sortRecordsByLatest(records) {
+  const isNight = s => String(s || '').startsWith('night') ? 1 : 0;
+  return [...records].sort((a, b) => {
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    if (isNight(a.shift) !== isNight(b.shift)) return isNight(b.shift) - isNight(a.shift);
+    return String(b._key || '').localeCompare(String(a._key || ''));
   });
 }
 
@@ -3773,7 +3804,7 @@ function buildLinePlanHtml(line, solo) {
 
 function buildLineCard(line, idx, solo = false) {
   const cfg      = LINE_STATUS_CFG[lineStatusKey(line)];
-  const lineRecs = sortRecordsByDateDesc(RECORDS.filter(r => (line.partNos || []).includes(r.partNo)));
+  const lineRecs = sortRecordsByLatest(RECORDS.filter(r => (line.partNos || []).includes(r.partNo)));
   const lastRec  = lineRecs[0];
   const chips    = (line.partNos || []).map(no => {
     const p = PRODUCTS.find(x => x.no === no);
@@ -5620,52 +5651,112 @@ function fmtMin(min) {
   return min < 60 ? `${Math.round(min)}분` : `${Math.floor(min / 60)}시간 ${Math.round(min % 60)}분`;
 }
 
+let _downtimeShowAll = localStorage.getItem('mc_downtime_show_all') === '1'; // 기본: 고장 난 라인만
+let _downtimeListOpen = false;   // 하단 '이 달 전체 고장 이력' 펼침 상태
+let _dtModalLineId = null;       // 라인별 고장 이력 팝업에 띄운 라인
+
+function setDowntimeView(all) {
+  _downtimeShowAll = all;
+  localStorage.setItem('mc_downtime_show_all', all ? '1' : '0');
+  renderDowntimeAnalysis();
+}
+
+const _dtLocalMonth = iso => { const t = new Date(iso); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; };
+function downtimeEventsOfMonth(month) {
+  // 고장은 시작한 달 기준으로 집계 (로컬 날짜 기준)
+  return DOWNTIMES.filter(d => d.start && _dtLocalMonth(d.start) === month);
+}
+
+// 고장 이력 1줄 (하단 목록·라인 팝업 공용) — showLine=false면 라인명 생략
+function downtimeEventRowHtml(d, showLine = true) {
+  const hm = iso => { const t = new Date(iso); return `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
+  const t = new Date(d.start);
+  const endLabel = d.end ? hm(d.end) + (d.autoClosed ? ' (08시 자동종료)' : '') : '<b style="color:var(--danger)">진행중</b>';
+  return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--border);font-size:12px;flex-wrap:wrap">
+      <span style="font-family:'JetBrains Mono',monospace;flex-shrink:0">${String(t.getMonth()+1).padStart(2,'0')}/${String(t.getDate()).padStart(2,'0')}</span>
+      ${showLine ? `<span style="font-weight:700;flex-shrink:0">🏭 ${escapeHtml(d.lineName || '')}</span>` : ''}
+      <span style="font-family:'JetBrains Mono',monospace;color:var(--muted);flex-shrink:0">${hm(d.start)}~${endLabel}</span>
+      <span style="flex:1;min-width:0;color:var(--text)">${d.note ? '📝 ' + escapeHtml(d.note) : ''}${d.action ? `<span style="color:var(--accent3)">${d.note ? ' · ' : ''}✅ ${escapeHtml(d.action)}</span>` : ''}</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--warn);flex-shrink:0">${fmtMin(downtimeMinutes(d))}${d.end && d.adjMin != null ? ` <span style="font-size:10px;color:var(--muted);font-weight:400">(수정 · 원래 ${fmtMin(downtimeRawMinutes(d))})</span>` : ''}</span>
+      ${d.end ? `<button class="btn btn-sm" onclick="editDowntimeMinutes('${escapeHtml(d._key)}')" title="정지 시간 수정" style="padding:2px 8px;flex-shrink:0">✏️</button>` : ''}
+      <button class="btn btn-sm" onclick="deleteDowntime('${escapeHtml(d._key)}')" title="이 고장 이력 삭제 (연습·잘못 누른 기록)" style="padding:2px 8px;flex-shrink:0;color:var(--danger);border-color:var(--danger)">🗑️</button>
+    </div>`;
+}
+
 function renderDowntimeAnalysis() {
   const btn  = document.getElementById('downtimeToggle');
   const body = document.getElementById('downtimeBody');
   if (btn) btn.textContent = downtimeCollapsed ? '▼ 펼치기' : '▲ 접기';
   if (body) body.style.display = downtimeCollapsed ? 'none' : '';
+  renderDowntimeLineModal();
   if (downtimeCollapsed || !body) return;
 
   const monthInput = document.getElementById('downtimeMonth');
   if (!monthInput.value) monthInput.value = todayDateStr().slice(0, 7);
   const month = monthInput.value;
-  // 고장은 시작한 달 기준으로 집계 (해당 월 시작 시각의 연-월 비교는 로컬 날짜로)
-  const localMonth = iso => { const t = new Date(iso); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; };
-  const events = DOWNTIMES.filter(d => d.start && localMonth(d.start) === month);
+  const events = downtimeEventsOfMonth(month);
+  document.querySelectorAll('#downtimeViewBtns .period-btn').forEach(b => b.classList.toggle('active', (b.dataset.view === 'all') === _downtimeShowAll));
 
-  const rows = LINES.map(line => {
+  const allRows = LINES.map(line => {
     const evs = events.filter(d => d.lineId === line.id);
     const total = evs.reduce((a, d) => a + downtimeMinutes(d), 0);
     const runMin = RECORDS.filter(r => (line.partNos || []).includes(r.partNo) && r.date.slice(0, 7) === month)
       .reduce((a, r) => a + (r.runMin || 0), 0);
     return { line, count: evs.length, total, mttr: evs.length ? total / evs.length : null, mtbf: evs.length && runMin ? runMin / evs.length : null };
   }).sort((a, b) => b.total - a.total || b.count - a.count);
+  const rows = _downtimeShowAll ? allRows : allRows.filter(r => r.count > 0);
+  const faultCount = allRows.filter(r => r.count > 0).length;
+  const viewNote = _downtimeShowAll ? '' : `<tr><td colspan="5" style="padding:4px 10px;font-size:11px;color:var(--muted)">🔧 고장 난 라인 ${faultCount}개 / 전체 ${allRows.length}개 — 📋 전체 라인을 누르면 모두 표시</td></tr>`;
 
-  document.getElementById('downtimeTableBody').innerHTML = rows.length ? rows.map(r => `
-    <tr class="hist-row" style="font-size:12px">
-      <td style="font-weight:700;white-space:nowrap">${escapeHtml(r.line.name)}</td>
+  document.getElementById('downtimeTableBody').innerHTML = !LINES.length
+    ? '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--muted)">📭 등록된 라인이 없습니다</td></tr>'
+    : !rows.length
+    ? '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--muted)">🎉 이 달에 고장 난 라인이 없습니다</td></tr>'
+    : rows.map(r => `
+    <tr class="hist-row" style="font-size:12px;cursor:pointer" onclick="openDowntimeLineModal('${escapeHtml(r.line.id)}')" title="${escapeHtml(r.line.name)} 고장 이력 보기">
+      <td style="font-weight:700;white-space:nowrap;color:${r.count ? 'var(--accent)' : 'var(--text)'}">${escapeHtml(r.line.name)} <span style="font-size:10px;color:var(--muted)">📋</span></td>
       <td style="${r.count ? 'color:var(--danger);font-weight:700' : 'color:var(--muted)'}">${r.count}회</td>
       <td>${r.count ? r.total.toLocaleString() : '-'}</td>
       <td>${fmtMin(r.mttr)}</td>
       <td>${fmtMin(r.mtbf)}</td>
-    </tr>`).join('')
-    : '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--muted)">📭 등록된 라인이 없습니다</td></tr>';
+    </tr>`).join('') + viewNote;
 
-  const hm = iso => { const t = new Date(iso); return `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
   const list = [...events].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 50);
-  document.getElementById('downtimeEventList').innerHTML = list.length ? list.map(d => {
-    const t = new Date(d.start);
-    const endLabel = d.end ? hm(d.end) + (d.autoClosed ? ' (08시 자동종료)' : '') : '<b style="color:var(--danger)">진행중</b>';
-    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--border);font-size:12px;flex-wrap:wrap">
-      <span style="font-family:'JetBrains Mono',monospace;flex-shrink:0">${String(t.getMonth()+1).padStart(2,'0')}/${String(t.getDate()).padStart(2,'0')}</span>
-      <span style="font-weight:700;flex-shrink:0">🏭 ${escapeHtml(d.lineName || '')}</span>
-      <span style="font-family:'JetBrains Mono',monospace;color:var(--muted);flex-shrink:0">${hm(d.start)}~${endLabel}</span>
-      <span style="flex:1;min-width:0;color:var(--text)">${d.note ? '📝 ' + escapeHtml(d.note) : ''}${d.action ? `<span style="color:var(--accent3)">${d.note ? ' · ' : ''}✅ ${escapeHtml(d.action)}</span>` : ''}</span>
-      <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--warn);flex-shrink:0">${fmtMin(downtimeMinutes(d))}${d.end && d.adjMin != null ? ` <span style="font-size:10px;color:var(--muted);font-weight:400">(수정 · 원래 ${fmtMin(downtimeRawMinutes(d))})</span>` : ''}</span>
-      ${d.end ? `<button class="btn btn-sm" onclick="editDowntimeMinutes('${escapeHtml(d._key)}')" title="정지 시간 수정" style="padding:2px 8px;flex-shrink:0">✏️</button>` : ''}
-    </div>`;
-  }).join('') : '<div style="text-align:center;padding:16px;color:var(--muted);font-size:12px">🎉 이 달의 고장 이력이 없습니다</div>';
+  const det = document.getElementById('downtimeAllDetails');
+  if (det) det.open = _downtimeListOpen;
+  const sum = document.getElementById('downtimeAllSummary');
+  if (sum) sum.textContent = `📋 이 달 전체 고장 이력 ${events.length}건 (최근순)${events.length > 50 ? ' · 최근 50건 표시' : ''}`;
+  document.getElementById('downtimeEventList').innerHTML = list.length ? list.map(d => downtimeEventRowHtml(d)).join('')
+    : '<div style="text-align:center;padding:16px;color:var(--muted);font-size:12px">🎉 이 달의 고장 이력이 없습니다</div>';
+}
+
+// ── 라인별 고장 이력 팝업 (분석 → 고장 분석 표에서 라인을 누르면) ──
+function openDowntimeLineModal(lineId) {
+  _dtModalLineId = lineId;
+  document.getElementById('downtimeLineModal').style.display = 'flex';
+  navPushModal('downtimeLineModal');
+  renderDowntimeLineModal();
+}
+
+function closeDowntimeLineModal() {
+  navCloseModal();
+  document.getElementById('downtimeLineModal').style.display = 'none';
+  _dtModalLineId = null;
+}
+
+function renderDowntimeLineModal() {
+  const modal = document.getElementById('downtimeLineModal');
+  if (!_dtModalLineId || !modal || modal.style.display !== 'flex') return;
+  const line = LINES.find(l => l.id === _dtModalLineId);
+  const month = document.getElementById('downtimeMonth').value || todayDateStr().slice(0, 7);
+  const evs = downtimeEventsOfMonth(month).filter(d => d.lineId === _dtModalLineId).sort((a, b) => b.start.localeCompare(a.start));
+  const total = evs.reduce((a, d) => a + downtimeMinutes(d), 0);
+  document.getElementById('downtimeLineModalTitle').textContent = `🔧 ${line?.name || evs[0]?.lineName || ''} 고장 이력 · ${month}`;
+  document.getElementById('downtimeLineModalSummary').innerHTML = evs.length
+    ? `고장 <b style="color:var(--danger)">${evs.length}회</b> · 총 정지 <b style="color:var(--warn)">${fmtMin(total)}</b> · 평균 수리 ${fmtMin(total / evs.length)} <span style="font-size:10px">(✏️ 시간 수정 · 🗑️ 삭제)</span>`
+    : '';
+  document.getElementById('downtimeLineModalList').innerHTML = evs.length ? evs.map(d => downtimeEventRowHtml(d, false)).join('')
+    : '<div style="text-align:center;padding:24px;color:var(--muted);font-size:12px">🎉 이 달에 이 라인의 고장 이력이 없습니다</div>';
 }
 
 // ── 라인 캐파 분석 콜렙시블 ──
@@ -6377,7 +6468,7 @@ function scheduleLineStatusReset() {
 // ══════════════════════════════════════
 let _navIgnorePop = false;     // 코드에서 직접 history.back()을 호출했을 때 popstate 중복 처리 방지
 let _navCurrentPage = 'lines'; // 현재 활성 탭 (popstate 복원용)
-const ALL_MODAL_IDS = ['productModal','codeModal','recordEditModal','lineModal','deleteModal','timeWarnModal','workerLogModal','pinModal','auditModal','backupModal','lotCameraModal'];
+const ALL_MODAL_IDS = ['productModal','codeModal','recordEditModal','lineModal','deleteModal','timeWarnModal','workerLogModal','pinModal','auditModal','backupModal','lotCameraModal','downtimeLineModal'];
 
 function navGetOpenModalId() {
   for (const id of ALL_MODAL_IDS) {
@@ -7244,7 +7335,20 @@ const DAILY_APP_URL = 'https://mc-daily-check.web.app/';
 function initDailyPage() {
   const f = document.getElementById('dailyFrame');
   if (f && !f.src) f.src = DAILY_APP_URL;
+  requestAnimationFrame(fitDailyFrame);
 }
+// 일상점검 화면 높이를 "상단 헤더 아래 ~ 이 앱 하단 메뉴 위"에 딱 맞춘다.
+// (모바일에서 iframe이 이 앱 하단 메뉴 밑으로 들어가 일상점검 앱의 메뉴 글자가 가려지던 문제.
+//  iframe 안을 스크롤하면 바깥 페이지가 스크롤되지 않으므로, 처음부터 보이는 영역 안에 들어가게 한다)
+function fitDailyFrame() {
+  const f = document.getElementById('dailyFrame');
+  if (!f || !document.getElementById('page-daily')?.classList.contains('active')) return;
+  const nav = document.querySelector('.bottom-nav');
+  const navH = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
+  const top = f.getBoundingClientRect().top + window.scrollY;
+  f.style.height = Math.max(320, window.innerHeight - top - navH - 8) + 'px';
+}
+window.addEventListener('resize', fitDailyFrame);
 function reloadDailyApp() {
   const f = document.getElementById('dailyFrame');
   if (f) f.src = DAILY_APP_URL;
@@ -7277,6 +7381,25 @@ function editDowntimeMinutes(key) {
   audit('고장 시간 수정', `${d.lineName || ''} ${d.start.slice(0, 10)}`, `${before}분 → ${downtimeMinutes(d)}분`);
   showToast(`✏️ 정지 시간 ${downtimeMinutes(d)}분으로 수정`);
   renderDowntimeAnalysis();
+}
+
+// ── 고장 이력 삭제 (연습·교육용으로 누른 기록, 잘못 누른 기록 정리) ──
+function deleteDowntime(key) {
+  const d = DOWNTIMES.find(x => x._key === key);
+  if (!d) return;
+  const t = new Date(d.start);
+  const when = `${String(t.getMonth()+1).padStart(2,'0')}/${String(t.getDate()).padStart(2,'0')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+  const line = LINES.find(l => l.id === d.lineId);
+  const stillWaiting = !d.end && line?.status === 'waiting';
+  if (!confirm(`🗑️ 고장 이력을 삭제할까요?\n\n🏭 ${d.lineName || ''} · ${when} · ${fmtMin(downtimeMinutes(d))}${d.note ? `\n📝 ${d.note}` : ''}${d.action ? `\n✅ ${d.action}` : ''}\n\n삭제하면 고장 횟수·총 정지·MTTR·MTBF에서 빠지고 되돌릴 수 없습니다.${stillWaiting ? '\n\n⚠️ 이 라인은 아직 수리대기 상태입니다 — 가동현황에서 상태를 바꿔 주세요.' : ''}`)) return;
+  DOWNTIMES = DOWNTIMES.filter(x => x._key !== key);
+  _saveDowntimesLocal();
+  if (fbDB && !key.startsWith('local-'))
+    fbDB.ref(FB_REF + '/downtimes/' + key).remove().catch(e => console.warn('[Firebase] 고장 이력 삭제 실패:', e));
+  audit('고장 이력 삭제', `${d.lineName || ''} ${d.start.slice(0, 10)}`, `${fmtMin(downtimeMinutes(d))}${d.note ? ' · ' + d.note : ''}`);
+  showToast('🗑️ 고장 이력 삭제됨');
+  renderDowntimeAnalysis();
+  renderSlicedLineStatus();
 }
 
 // LOT 링크(생산 LOT·자재 LOT) 클릭 → LOT 추적 탭에서 바로 검색
@@ -7444,19 +7567,13 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ══ 업데이트 내용 ══
-// 배너에는 가장 최근 날짜의 변경사항만 표시 — 새로 배포할 때 날짜와 목록을 통째로 교체 (이전 이력은 지움)
-const UPDATE_DATE = '2026-12-14';
+// 배너에는 오늘(UPDATE_DATE) 바꾼 내용만 표시 — 날짜가 바뀌면 목록을 통째로 새로 쓴다 (전날 항목은 지움)
+const UPDATE_DATE = '2026-12-17';
 const UPDATE_NOTES = [
-  '🔗 이력조회에서 실적을 누르면 그 품번·근무일의 LOT 이력(생산 LOT·자재 LOT·첫 자재·교체)도 함께 표시',
-  '✅ 수리대기 → 다른 상태로 바꿀 때 조치 내용 입력 (고장 분석·LOT 추적에 함께 표시)',
-  '📝 일상점검 탭 추가 — LOT 옆에서 설비 일상점검 앱을 바로 사용',
-  '🏭 라인 캐파 분석 — 가동시간 1분 이상인 실적만 가동횟수·가동일로 집계',
-  '✏️ 고장(수리대기) 분석 — 고장 이력의 정지 시간을 직접 수정 가능 (총 정지·MTTR에 반영)',
-  '📦 자재 LOT 일부·생산일자(예: 261210)로도 검색 — 해당하는 자재 LOT 목록과 영향 범위 표시',
-  '🏭 가동현황 자동 전환 — 라인 카드를 3장씩 묶어서 넘김 (1~4장 선택, 좁은 화면은 1장)',
-  '📥 LOT 추적 화면에서 바로 엑셀(CSV)·HTML·PDF 다운로드',
-  '🧩 LOT 추적 결과 필터 — 자재 품번을 넣으면 그 자재가 들어간 기록·자재 LOT만 표시',
-  '🧩 LOT 추적 — 자재 품번으로 검색 (그 자재가 들어간 생산 LOT·사용된 자재 LOT 표시), 입력 시 자재 품번 자동완성',
+  '🔧 고장(수리대기) 분석 — 라인을 누르면 그 라인의 고장 이력이 팝업으로 열림 · 기본은 고장 난 라인만 표시 (📋 전체 라인으로 전환)',
+  '🗑️ 고장(수리대기) 분석 — 고장 이력 삭제 가능 (연습·잘못 누른 기록 정리)',
+  '📱 일상점검 탭 — 모바일에서 일상점검 앱 메뉴가 하단 메뉴에 가려지지 않게 화면 높이 자동 맞춤',
+  '🌙 가동현황 라인 카드의 최근 실적 — 같은 날짜면 야간 실적을 주간보다 최근으로 표시',
 ];
 
 // ══ Service Worker 등록 ══

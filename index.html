@@ -7573,17 +7573,46 @@ function openDailyApp() { window.open(DAILY_APP_URL, '_blank'); }
 
 // ── WI 작업표준서 작성기 (이 사이트의 wi/ 폴더) — 처음 열 때만 불러온다 ──
 // 문서는 WI 앱이 기기 브라우저(IndexedDB)에 저장하므로 기기마다 따로 보관된다.
-const WI_APP_URL = 'wi/index.html';
-function initWiPage() {
-  const f = document.getElementById('wiFrame');
-  if (f && !f.getAttribute('src')) f.src = WI_APP_URL;
+// 서버 폴더 이름이 wi 또는 WI(원본 폴더 이름) 어느 쪽이어도 열리게 — 있는 쪽을 찾아 쓴다 (GitHub Pages는 대소문자 구분)
+const WI_APP_CANDIDATES = ['wi/index.html', 'WI/index.html'];
+let WI_APP_URL = null;
+async function resolveWiUrl() {
+  if (WI_APP_URL) return WI_APP_URL;
+  for (const u of WI_APP_CANDIDATES) {
+    try {
+      const r = await fetch(u, { method: 'HEAD', cache: 'no-store' });
+      if (r.ok) return (WI_APP_URL = u);
+    } catch {}
+  }
+  return null;
+}
+function showWiMissing(f) {
+  f.removeAttribute('src');
+  f.srcdoc = `<div style="font-family:sans-serif;padding:40px;text-align:center;color:#444;line-height:1.7">
+    <div style="font-size:40px">📘</div><b>WI 프로그램 파일을 서버에서 찾지 못했습니다</b><br>
+    GitHub 저장소의 index.html과 같은 위치에 <b>wi</b> 폴더(안에 index.html·css·js·icons)가 있는지 확인하세요.</div>`;
+}
+async function initWiPage() {
   requestAnimationFrame(fitDailyFrame);
-}
-function reloadWiApp() {
   const f = document.getElementById('wiFrame');
-  if (f) { f.src = 'about:blank'; setTimeout(() => { f.src = WI_APP_URL; }, 50); }
+  if (!f || f.dataset.loaded) return;
+  const url = await resolveWiUrl();
+  if (!url) { showWiMissing(f); return; }
+  f.removeAttribute('srcdoc');
+  f.src = url;
+  f.dataset.loaded = '1';
 }
-function openWiApp() { window.open(WI_APP_URL, '_blank'); }
+async function reloadWiApp() {
+  const f = document.getElementById('wiFrame');
+  if (!f) return;
+  WI_APP_URL = null; delete f.dataset.loaded;
+  f.src = 'about:blank';
+  initWiPage();
+}
+async function openWiApp() {
+  const url = await resolveWiUrl();
+  if (url) window.open(url, '_blank'); else showToast('⚠️ 서버에 wi 폴더가 없습니다 — GitHub에 올렸는지 확인하세요');
+}
 
 // ── 고장 정지 시간 직접 수정 (분석 → 고장 이력의 ✏️) ──
 function downtimeRawMinutes(d) {
@@ -7803,6 +7832,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // 배너에는 오늘(UPDATE_DATE) 바꾼 내용만 표시 — 날짜가 바뀌면 목록을 통째로 새로 쓴다 (전날 항목은 지움)
 const UPDATE_DATE = '2026-12-18';
 const UPDATE_NOTES = [
+  '🔄 \'지금 업데이트\'를 눌러도 화면이 안 바뀌거나 업데이트 배너가 계속 뜨던 문제 수정',
   '📘 WI(작업표준서) 탭 추가 — 일상점검 옆에서 작업표준서 작성기를 바로 사용 (문서는 기기별 저장)',
 ];
 
@@ -7830,23 +7860,45 @@ async function loadLatestUpdateNotes() {
   }
 }
 
+// 서비스워커 버전 묻기 (예전 버전 서비스워커는 대답하지 않음 → null)
+function swVersionOf(sw) {
+  return new Promise(resolve => {
+    if (!sw) return resolve(null);
+    const ch = new MessageChannel();
+    const t = setTimeout(() => resolve(null), 1500);
+    ch.port1.onmessage = e => { clearTimeout(t); resolve(typeof e.data === 'number' ? e.data : null); };
+    try { sw.postMessage('getVersion', [ch.port2]); } catch { clearTimeout(t); resolve(null); }
+  });
+}
+
 async function showUpdateBanner(waiting) {
+  // 대기 중인 서비스워커가 지금 것보다 새 버전이 아니면 배너를 띄우지 않는다
+  // (서버가 잠깐 옛 sw.js를 줘서 옛 버전이 '업데이트'로 잡히는 경우)
+  const [cur, next] = await Promise.all([swVersionOf(navigator.serviceWorker.controller), swVersionOf(waiting)]);
+  if (cur && next && next <= cur) { console.log(`[SW] 옛 버전(v${next}) 대기 — 배너 생략 (현재 v${cur})`); return; }
+  if (cur && !next) { console.log(`[SW] 버전을 모르는 옛 서비스워커 대기 — 배너 생략 (현재 v${cur})`); return; }
+  // 방금 업데이트한 직후(10분 이내) 또 뜨는 배너는 서버 반영 지연으로 보고 생략
+  if (Date.now() - (+localStorage.getItem('mc_updated_at') || 0) < 10 * 60 * 1000 && !(cur && next && next > cur)) return;
   _waitingSW = waiting;
   const banner = document.getElementById('updateBanner');
   const list   = document.getElementById('updateNotesList');
   if (!banner || !list) return;
   const { date, notes } = await loadLatestUpdateNotes();
   const title = document.getElementById('updateBannerTitle');
-  if (title) title.textContent = `🆕 업데이트 내용${date ? ` (${date})` : ''}`;
+  if (title) title.textContent = `🆕 업데이트 내용${date ? ` (${date})` : ''}${next ? ` · v${next}` : ''}`;
   list.innerHTML = notes.map(n => `<li>${n}</li>`).join('');
   banner.style.display = 'block';
 }
 
 function applyUpdate() {
   document.getElementById('updateBanner').style.display = 'none';
+  localStorage.setItem('mc_updated_at', String(Date.now()));
   if (_waitingSW) {
-    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
+    let reloaded = false;
+    const reload = () => { if (!reloaded) { reloaded = true; window.location.reload(); } };
+    navigator.serviceWorker.addEventListener('controllerchange', reload);
     _waitingSW.postMessage('skipWaiting');
+    setTimeout(reload, 3000); // 전환 신호가 안 와도 3초 뒤에는 새로고침
   } else {
     window.location.reload();
   }

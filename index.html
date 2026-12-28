@@ -485,6 +485,8 @@ optgroup{color:var(--muted);font-style:normal}
 /* 공정 문서 */
 .proc-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border);flex-wrap:wrap}
 .proc-row:last-child{border-bottom:none}
+.proc-sug:hover{background:var(--bg3)}
+.proc-sug:last-child{border-bottom:none!important}
 .proc-tag{flex-shrink:0;width:44px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;border:1px solid;border-radius:6px;padding:2px 0}
 
 /* EXPORT (HTML/PDF 다운로드) */
@@ -1630,8 +1632,11 @@ optgroup{color:var(--muted);font-style:normal}
       </div>
       <div class="field-wrap">
         <div class="field-label">품번</div>
-        <input type="text" class="field-input" id="procUpPart" list="procUpPartList" autocomplete="off" placeholder="품번 (등록 품번에서 고르거나 직접 입력)" oninput="onProcUpPartInput()">
-        <datalist id="procUpPartList"></datalist>
+        <div id="procUpPartWrap" style="position:relative">
+          <input type="text" class="field-input" id="procUpPart" autocomplete="off" placeholder="품번 (등록 품번에서 고르거나 직접 입력)"
+            oninput="onProcUpPartInput();renderProcPartSuggest()" onfocus="renderProcPartSuggest()" onkeydown="onProcPartKey(event)" onblur="setTimeout(hideProcPartSuggest,150)" style="width:100%">
+          <div id="procUpPartDrop" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:1200;background:var(--bg2);border:1px solid var(--accent);border-radius:10px;max-height:220px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.35)"></div>
+        </div>
       </div>
       <div class="field-wrap">
         <div class="field-label">품명</div>
@@ -8557,10 +8562,7 @@ function openProcUpload(type, partNo) {
   requireAdmin(() => {
     _procUpType = PROC_TYPES[type] ? type : _procUpType;
     renderProcUpTypeBtns();
-    const seen = new Set();
-    document.getElementById('procUpPartList').innerHTML = PRODUCTS.map(p => ({ no: p.baseNo || p.no, name: p.name }))
-      .filter(x => !seen.has(procKey(x.no)) && seen.add(procKey(x.no)))
-      .map(x => `<option value="${escapeHtml(x.no)}">${escapeHtml(x.name || '')}</option>`).join('');
+    hideProcPartSuggest();
     ['procUpPart', 'procUpName', 'procUpRev', 'procUpNote'].forEach(id => { document.getElementById(id).value = ''; });
     document.getElementById('procUpFile').value = '';
     document.getElementById('procUpDate').value = todayDateStr();
@@ -8572,7 +8574,57 @@ function openProcUpload(type, partNo) {
   });
 }
 
+// 품번 추천 목록 (브라우저 기본 목록 대신 — 고르거나 바깥을 누르면 바로 닫힘)
+let _procSugIdx = -1;
+function procPartOptions() {
+  const seen = new Set(), out = [];
+  [...PRODUCTS.map(p => ({ no: p.baseNo || p.no, name: p.name })), ...PROC_DOCS.map(d => ({ no: d.partNo, name: d.partName }))]
+    .forEach(x => { const k = procKey(x.no); if (k && !seen.has(k)) { seen.add(k); out.push(x); } });
+  return out.sort((a, b) => String(a.no).localeCompare(String(b.no)));
+}
+function renderProcPartSuggest() {
+  const dd = document.getElementById('procUpPartDrop'), inp = document.getElementById('procUpPart');
+  if (!dd) return;
+  const q = inp.value.trim().toLowerCase();
+  const list = procPartOptions().filter(x => !q || `${x.no} ${x.name || ''}`.toLowerCase().includes(q)).slice(0, 50);
+  if (!list.length || (list.length === 1 && procKey(list[0].no) === procKey(inp.value))) { hideProcPartSuggest(); return; }
+  _procSugIdx = -1;
+  dd.innerHTML = list.map((x, i) => `<div class="proc-sug" data-i="${i}" data-no="${escapeHtml(x.no)}" onmousedown="event.preventDefault();pickProcPart(this.dataset.no)"
+      style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:baseline">
+      <span style="font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:600">${escapeHtml(x.no)}</span>
+      <span style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(x.name || '')}</span></div>`).join('');
+  dd.style.display = 'block';
+}
+function hideProcPartSuggest() {
+  const dd = document.getElementById('procUpPartDrop');
+  if (dd) { dd.style.display = 'none'; dd.innerHTML = ''; }
+  _procSugIdx = -1;
+}
+function pickProcPart(no) {
+  document.getElementById('procUpPart').value = no;
+  document.getElementById('procUpName').dataset.auto = '1';
+  onProcUpPartInput();
+  hideProcPartSuggest();
+}
+function onProcPartKey(e) {
+  const dd = document.getElementById('procUpPartDrop');
+  const items = dd ? [...dd.querySelectorAll('.proc-sug')] : [];
+  if (e.key === 'Escape' && items.length) { e.preventDefault(); e.stopPropagation(); hideProcPartSuggest(); return; }
+  if (!items.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    _procSugIdx = (_procSugIdx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    items.forEach((el, i) => { el.style.background = i === _procSugIdx ? 'var(--bg3)' : ''; });
+    items[_procSugIdx].scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter' && _procSugIdx >= 0) {
+    e.preventDefault();
+    pickProcPart(items[_procSugIdx].dataset.no);
+  }
+}
+document.addEventListener('click', e => { if (!e.target.closest?.('#procUpPartWrap')) hideProcPartSuggest(); });
+
 function closeProcUpload() {
+  hideProcPartSuggest();
   navCloseModal();
   document.getElementById('procUploadModal').style.display = 'none';
 }
@@ -8887,6 +8939,7 @@ const UPDATE_NOTES = [
   'PDF 업로드 시 문서 종류 · 품번을 고르면 품명 자동 입력, 같은 품번 · 종류로 다시 올리면 새 개정판 (이전 개정판은 보관)',
   '공정문서 보기 · 인쇄 · 다운로드 — 모든 사용자가 바로 출력 가능 (업로드 · 삭제는 관리자 PIN)',
   '공정문서 종류별 보기 · 검색 · 3종이 빠진 품번 확인 (미등록 문서는 바로 올리기 버튼)',
+  '공정문서 업로드 창의 품번 목록이 고르기 전까지 닫히지 않던 문제 수정 — 고르거나 바깥을 누르면 닫힘 (방향키 · Enter · Esc 지원)',
 ];
 
 // ══ Service Worker 등록 ══

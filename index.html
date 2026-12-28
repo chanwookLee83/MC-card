@@ -2173,6 +2173,16 @@ function setupRealtimeSync() {
   metaSync('lossCodes',   v => { LOSS_CODES = v; });
   metaSync('defectCodes', v => { DEFECT_CODES = v; });
   fbDB.ref(FB_REF + '/settings').on('value', snap => { SETTINGS = snap.val() || {}; });
+  // 추이 설정 — 처음 연결 시 공용 설정을 받아오고, 이후 다른 기기에서 바꾸면 바로 반영
+  let _trendFirst = true;
+  fbDB.ref(FB_REF + '/trendState').on('value', snap => {
+    const first = _trendFirst; _trendFirst = false;
+    if (Date.now() - _lastTrendSave < 2000) return; // 내가 방금 저장한 값
+    const ts = snap.val();
+    if (!ts) return;
+    applyTrendState(ts);
+    if (!first) showToast('추이 설정 동기화됨');
+  });
   _syncReady = true;
   // records는 전체가 아니라 child 단위(개별 실적 1건)로 감지 — 동시 입력 시 서로의 데이터를 덮어쓰지 않는다
   let _recordsSyncReady = false;
@@ -3038,9 +3048,39 @@ const LT_METRICS = {
 const oeeLevel = v => v >= 85 ? 'lv-ok' : v >= 70 ? 'lv-warn' : 'lv-bad';
 const oeeLevelText = v => v >= 85 ? '목표 달성' : v >= 70 ? '목표 근접' : '목표 미달';
 
-function setLineTrendWeeks(n)  { _lineTrendWeeks = n;  localStorage.setItem('mc_line_trend_weeks', String(n)); renderLineOeeTrend(); }
-function setLineTrendMetric(m) { _lineTrendMetric = m; localStorage.setItem('mc_line_trend_metric', m);       renderLineOeeTrend(); }
-function setLineTrendLineFilter(v) { _lineTrendLineFilter = v; localStorage.setItem('mc_line_trend_linefilter', v); renderLineOeeTrend(); }
+function setLineTrendWeeks(n)  { _lineTrendWeeks = n;  localStorage.setItem('mc_line_trend_weeks', String(n)); renderLineOeeTrend(); saveTrendState(); }
+function setLineTrendMetric(m) { _lineTrendMetric = m; localStorage.setItem('mc_line_trend_metric', m);       renderLineOeeTrend(); saveTrendState(); }
+function setLineTrendLineFilter(v) { _lineTrendLineFilter = v; localStorage.setItem('mc_line_trend_linefilter', v); renderLineOeeTrend(); saveTrendState(); }
+
+// ── 추이 설정 공유 — 한 기기에서 바꾸면 모든 기기에 같게 (mc/trendState, 가동현황 자동 전환과 같은 방식) ──
+// 지표·주간/일별·기간·라인 필터·지표 자동 전환(켜짐/간격)을 공유. 자동 전환으로 넘어가는 지표 변화는 저장하지 않음.
+let _lastTrendSave = 0;
+function saveTrendState() {
+  if (!fbDB) return;
+  _lastTrendSave = Date.now();
+  fbDB.ref(FB_REF + '/trendState').set({
+    metric: _lineTrendMetric, mode: _lineTrendMode, weeks: _lineTrendWeeks, lineFilter: _lineTrendLineFilter,
+    rotate: _lineTrendRotate, rotateSec: _lineTrendRotateSec, at: new Date().toISOString(), device: deviceName(),
+  }).catch(e => console.warn('[Firebase] 추이 설정 저장 실패:', e));
+}
+function applyTrendState(ts) {
+  if (!ts) return;
+  const rotateBefore = [_lineTrendRotate, _lineTrendRotateSec].join();
+  if (LT_METRICS[ts.metric]) _lineTrendMetric = ts.metric;
+  if (ts.mode === 'day' || ts.mode === 'week') _lineTrendMode = ts.mode;
+  if (+ts.weeks > 0) _lineTrendWeeks = +ts.weeks;
+  if (ts.lineFilter === 'all' || ts.lineFilter === 'active') _lineTrendLineFilter = ts.lineFilter;
+  if (typeof ts.rotate === 'boolean') _lineTrendRotate = ts.rotate;
+  if (+ts.rotateSec > 0) _lineTrendRotateSec = +ts.rotateSec;
+  localStorage.setItem('mc_line_trend_metric', _lineTrendMetric);
+  localStorage.setItem('mc_line_trend_mode', _lineTrendMode);
+  localStorage.setItem('mc_line_trend_weeks', String(_lineTrendWeeks));
+  localStorage.setItem('mc_line_trend_linefilter', _lineTrendLineFilter);
+  localStorage.setItem('mc_line_trend_rotate', _lineTrendRotate ? '1' : '0');
+  localStorage.setItem('mc_line_trend_rotate_sec', String(_lineTrendRotateSec));
+  if ([_lineTrendRotate, _lineTrendRotateSec].join() !== rotateBefore) restartLineTrendRotate();
+  renderLineOeeTrend();
+}
 
 // 지표 자동 전환 — 직접 켰거나 현황판 모드일 때 돈다 (추이 탭을 보고 있을 때만 넘김)
 const LT_ORDER = ['oee', 'avail', 'perf', 'qual'];
@@ -3061,11 +3101,13 @@ function toggleLineTrendRotate() {
   _lineTrendRotate = !_lineTrendRotate;
   localStorage.setItem('mc_line_trend_rotate', _lineTrendRotate ? '1' : '0');
   restartLineTrendRotate();
+  saveTrendState();
 }
 function setLineTrendRotateSec(s) {
   _lineTrendRotateSec = s;
   localStorage.setItem('mc_line_trend_rotate_sec', String(s));
   restartLineTrendRotate();
+  saveTrendState();
   if (_pageCycle && _navCurrentPage === 'trend') schedulePageCycle(pageCycleDwellSec('trend'));
 }
 function updateLineTrendRotateUI() {
@@ -3075,7 +3117,7 @@ function updateLineTrendRotateUI() {
   if (s) s.value = _lineTrendRotateSec;
 }
 
-function setLineTrendMode(m)   { _lineTrendMode = m;   localStorage.setItem('mc_line_trend_mode', m);         renderLineOeeTrend(); }
+function setLineTrendMode(m)   { _lineTrendMode = m;   localStorage.setItem('mc_line_trend_mode', m);         renderLineOeeTrend(); saveTrendState(); }
 // dir: -1 이전 주, 1 다음 주, 0 최신 실적 주
 function moveLineTrendWeek(dir) {
   const t = _lineTrend;
@@ -8954,6 +8996,7 @@ const UPDATE_NOTES = [
   '공정문서 종류별 보기 · 검색 · 3종이 빠진 품번 확인 (미등록 문서는 바로 올리기 버튼)',
   '공정문서 업로드 창의 품번 목록이 고르기 전까지 닫히지 않던 문제 수정 — 고르거나 바깥을 누르면 닫힘 (방향키 · Enter · Esc 지원)',
   '공정문서 업로드 · 삭제는 할 때마다 관리자 PIN 확인 (PIN이 없으면 먼저 설정)',
+  '추이 탭 설정(지표 · 주간/일별 · 기간 · 라인 필터 · 지표 자동 전환)을 모든 기기에서 동일하게 유지 — 한 기기에서 바꾸면 다른 기기에도 바로 반영',
 ];
 
 // ══ Service Worker 등록 ══

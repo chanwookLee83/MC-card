@@ -482,6 +482,11 @@ optgroup{color:var(--muted);font-style:normal}
 .collapse-arrow{order:1;font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:0;color:var(--muted);background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 12px;white-space:nowrap}
 .collapse-head:hover .collapse-arrow{color:var(--accent);border-color:var(--accent)}
 
+/* 공정 문서 */
+.proc-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border);flex-wrap:wrap}
+.proc-row:last-child{border-bottom:none}
+.proc-tag{flex-shrink:0;width:44px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;border:1px solid;border-radius:6px;padding:2px 0}
+
 /* EXPORT (HTML/PDF 다운로드) */
 #exportWrap{position:relative;flex-shrink:0;display:none}
 #exportMenu{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:150;background:var(--bg2);border:1px solid var(--accent);border-radius:10px;padding:6px;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,0.35)}
@@ -536,6 +541,7 @@ optgroup{color:var(--muted);font-style:normal}
   <button class="tab-btn" onclick="showPage('analysis',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M11 20V4M17 20v-6M3 20h18"/></svg></span> 분석</button>
   <button class="tab-btn" onclick="showPage('lot',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span> LOT 추적</button>
   <button class="tab-btn" onclick="showPage('daily',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg></span> 일상점검</button>
+  <button class="tab-btn" onclick="showPage('procdocs',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg></span> 공정문서</button>
   <button class="tab-btn" onclick="showPage('wi',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></span> WI</button>
   <button class="tab-btn" onclick="showPage('settings',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span> 설정</button>
 </nav>
@@ -1588,6 +1594,77 @@ optgroup{color:var(--muted);font-style:normal}
 </div>
 
 <!-- ══════════════════════════════════════
+     PAGE 9-B : 공정 문서 (PFC 공정흐름도 · PFMEA · CONTROL PLAN 관리계획서 PDF — 품번별 폴더, 개정 이력 보관)
+══════════════════════════════════════ -->
+<div class="page" id="page-procdocs">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+    <div class="section-title" style="margin-bottom:0;flex:1">공정 문서 (PFC · PFMEA · CP)</div>
+    <span id="procConnState" style="font-size:11px;color:var(--muted)"></span>
+    <button class="btn btn-sm" onclick="openProcUpload()" style="color:var(--accent3);border-color:var(--accent3)">PDF 업로드</button>
+  </div>
+  <div class="period-toggle" id="procTypeBtns" style="margin-bottom:8px"></div>
+  <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+    <input type="text" class="field-input" id="procSearch" autocomplete="off" placeholder="품번 · 품명 · 메모 검색" oninput="renderProcDocs()" style="flex:1;min-width:180px">
+    <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer">
+      <input type="checkbox" id="procMissingOnly" onchange="renderProcDocs()"> 빠진 문서가 있는 품번만 (등록 품번 포함)</label>
+  </div>
+  <div id="procSummary"></div>
+  <div id="procList"></div>
+  <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6">
+    문서를 누르면 보기 · 인쇄 · 다운로드를 할 수 있습니다. 같은 품번 · 같은 종류로 다시 올리면 새 개정판이 되고, 이전 개정판은 '이전 개정'에 보관됩니다.
+    업로드 · 삭제는 관리자 PIN이 설정되어 있으면 PIN을 묻습니다.
+  </div>
+</div>
+
+<!-- 공정 문서 업로드 팝업 -->
+<div class="modal-overlay" id="procUploadModal" style="display:none;align-items:flex-start;overflow-y:auto">
+  <div class="modal-box" style="border:1px solid var(--accent3);margin:auto;max-width:480px">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--accent3)">공정 문서 PDF 업로드</div>
+      <button class="modal-close" onclick="closeProcUpload()">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="field-wrap">
+        <div class="field-label">문서 종류</div>
+        <div class="period-toggle" id="procUpTypeBtns" style="margin-bottom:0"></div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">품번</div>
+        <input type="text" class="field-input" id="procUpPart" list="procUpPartList" autocomplete="off" placeholder="품번 (등록 품번에서 고르거나 직접 입력)" oninput="onProcUpPartInput()">
+        <datalist id="procUpPartList"></datalist>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">품명</div>
+        <input type="text" class="field-input" id="procUpName" autocomplete="off" placeholder="품번을 고르면 자동 입력">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="field-wrap">
+          <div class="field-label">개정 번호 (Rev)</div>
+          <input type="text" class="field-input" id="procUpRev" autocomplete="off" placeholder="예) 03">
+        </div>
+        <div class="field-wrap">
+          <div class="field-label">개정일</div>
+          <input type="date" class="field-input" id="procUpDate">
+        </div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">개정 내용 · 메모 (선택)</div>
+        <input type="text" class="field-input" id="procUpNote" autocomplete="off" placeholder="예) 80공정 Spring 조립 추가">
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">PDF 파일</div>
+        <input type="file" class="field-input" id="procUpFile" accept="application/pdf,.pdf" onchange="onProcUpFile()">
+      </div>
+      <div id="procUpMsg" style="font-size:12px;color:var(--muted);min-height:16px"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-save" id="procUpBtn" onclick="submitProcUpload()" style="flex:1;padding:12px">업로드</button>
+      <button class="btn btn-sm" onclick="closeProcUpload()" style="flex:0.4;border-radius:10px">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
      PAGE 10 : WI (작업표준서 작성기 — 같은 사이트의 wi/ 폴더에 있는 앱을 이 화면 안에 띄움)
 ══════════════════════════════════════ -->
 <div class="page" id="page-wi">
@@ -1651,6 +1728,7 @@ optgroup{color:var(--muted);font-style:normal}
     <button class="bnav-btn" onclick="showPage('analysis',null,'analysis')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M11 20V4M17 20v-6M3 20h18"/></svg></span>분석</button>
     <button class="bnav-btn" onclick="showPage('lot',null,'lot')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>LOT</button>
     <button class="bnav-btn" onclick="showPage('daily',null,'daily')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg></span>일상점검</button>
+    <button class="bnav-btn" onclick="showPage('procdocs',null,'procdocs')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg></span>공정문서</button>
     <button class="bnav-btn" onclick="showPage('wi',null,'wi')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></span>WI</button>
     <button class="bnav-btn" onclick="showPage('settings',null,'settings')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span>설정</button>
   </div>
@@ -2303,7 +2381,7 @@ function onDateInput() {
 }
 
 // ══ 탭 전환 ══
-const PAGE_ORDER = ['lines','dashboard','trend','input','history','schedule','analysis','lot','daily','wi','settings'];
+const PAGE_ORDER = ['lines','dashboard','trend','input','history','schedule','analysis','lot','daily','procdocs','wi','settings'];
 
 // 설정 탭 안의 화면 (품번관리 · 코드관리 · 라인관리) — 마지막으로 본 화면을 기기별로 기억
 const SETTINGS_SUBS = ['products', 'codes', 'line-mgmt'];
@@ -2352,6 +2430,7 @@ function showPage(name, tabEl, bnavId) {
   if (name === 'schedule')  renderScheduleList();
   if (name === 'lot')       initLotPage();
   if (name === 'daily')     initDailyPage();
+  if (name === 'procdocs')  initProcDocsPage();
   if (name === 'wi')        initWiPage();
   const exportWrap = document.getElementById('exportWrap');
   if (exportWrap) exportWrap.style.display = EXPORT_PAGES[name] ? 'block' : 'none';
@@ -7357,7 +7436,7 @@ function scheduleLineStatusReset() {
 // ══════════════════════════════════════
 let _navIgnorePop = false;     // 코드에서 직접 history.back()을 호출했을 때 popstate 중복 처리 방지
 let _navCurrentPage = 'lines'; // 현재 활성 탭 (popstate 복원용)
-const ALL_MODAL_IDS = ['productModal','codeModal','recordEditModal','lineModal','deleteModal','timeWarnModal','workerLogModal','pinModal','auditModal','backupModal','lotCameraModal','downtimeLineModal'];
+const ALL_MODAL_IDS = ['procUploadModal','productModal','codeModal','recordEditModal','lineModal','deleteModal','timeWarnModal','workerLogModal','pinModal','auditModal','backupModal','lotCameraModal','downtimeLineModal'];
 
 function navGetOpenModalId() {
   for (const id of ALL_MODAL_IDS) {
@@ -8287,6 +8366,295 @@ async function reloadWiApp() {
   f.src = 'about:blank';
   initWiPage();
 }
+
+// ══════════════════════════════════════
+//  공정 문서 — PFC(공정흐름도) · PFMEA(잠재적 고장영향분석) · CP(관리계획서) PDF
+//  · 목록(작은 데이터): mc/procDocs/<id>  · PDF 본문: mc/procFiles/<id>/<조각 번호> (base64를 나눠 저장)
+//  · 목록만 실시간으로 받고, PDF는 볼 때만 내려받는다 (앱 시작 데이터에 넣지 않음)
+//  · 같은 품번 + 같은 종류로 다시 올리면 새 개정판 — 이전 개정판은 지우지 않고 '이전 개정'에 보관
+// ══════════════════════════════════════
+const PROC_TYPES = {
+  pfc:   { label: 'PFC',   name: '공정흐름도',         color: 'var(--accent)'  },
+  pfmea: { label: 'PFMEA', name: '잠재적 고장영향분석', color: 'var(--accent2)' },
+  cp:    { label: 'CP',    name: '관리계획서',         color: 'var(--accent3)' },
+};
+const PROC_MAX_MB = 20;            // PDF 한 개 최대 크기
+const PROC_CHUNK  = 512 * 1024;    // Realtime DB에 나눠 넣는 조각 크기(글자 수)
+let PROC_DOCS = [];
+let _procSub = false, _procType = 'all', _procUpType = 'pfc';
+const _procBlobs = new Map();      // id → blob URL (한 번 받은 PDF는 다시 받지 않음)
+
+const procKey = no => String(no || '').trim().toUpperCase().replace(/\s+/g, ' ');
+const procFmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB';
+// 최신 판 순서: 개정일 → 올린 시각
+const procNewer = (a, b) => (b.revDate || '').localeCompare(a.revDate || '') || (b.at || '').localeCompare(a.at || '');
+
+function initProcDocsPage() {
+  renderProcTypeBtns();
+  if (!fbDB) { document.getElementById('procConnState').textContent = 'Firebase 미연결 — 공정 문서를 쓸 수 없습니다'; renderProcDocs(); return; }
+  if (!_procSub) {
+    _procSub = true;
+    document.getElementById('procConnState').textContent = '불러오는 중…';
+    fbDB.ref(FB_REF + '/procDocs').on('value', snap => {
+      PROC_DOCS = Object.entries(snap.val() || {}).map(([k, v]) => ({ ...v, _key: k }));
+      document.getElementById('procConnState').textContent = '';
+      if (_navCurrentPage === 'procdocs') renderProcDocs();
+    }, e => { document.getElementById('procConnState').textContent = '목록을 불러오지 못했습니다: ' + (e.code || e.message); });
+  }
+  renderProcDocs();
+}
+
+function renderProcTypeBtns() {
+  const opts = [['all', '전체'], ...Object.entries(PROC_TYPES).map(([k, t]) => [k, `${t.label} · ${t.name}`])];
+  document.getElementById('procTypeBtns').innerHTML = opts.map(([k, l]) =>
+    `<button class="period-btn${_procType === k ? ' active' : ''}" onclick="setProcType('${k}')">${l}</button>`).join('');
+}
+function setProcType(k) { _procType = k; renderProcTypeBtns(); renderProcDocs(); }
+
+// 품번별로 묶기 — 등록 품번(호기 제외한 품번)도 '빠진 문서' 확인용으로 함께
+function procGroups(includeProducts) {
+  const map = new Map();
+  const get = (no, name) => {
+    const k = procKey(no);
+    if (!k) return null;
+    if (!map.has(k)) map.set(k, { key: k, partNo: String(no).trim(), partName: name || '', docs: { pfc: [], pfmea: [], cp: [] } });
+    const g = map.get(k);
+    if (!g.partName && name) g.partName = name;
+    return g;
+  };
+  PROC_DOCS.forEach(d => { const g = get(d.partNo, d.partName); if (g && g.docs[d.type]) g.docs[d.type].push(d); });
+  if (includeProducts) PRODUCTS.forEach(p => get(p.baseNo || p.no, p.name));
+  map.forEach(g => Object.values(g.docs).forEach(a => a.sort(procNewer)));
+  return [...map.values()].sort((a, b) => a.partNo.localeCompare(b.partNo));
+}
+
+function renderProcDocs() {
+  const listEl = document.getElementById('procList'), sumEl = document.getElementById('procSummary');
+  if (!listEl) return;
+  const missingOnly = document.getElementById('procMissingOnly').checked;
+  const q = (document.getElementById('procSearch').value || '').trim().toLowerCase();
+  const types = _procType === 'all' ? Object.keys(PROC_TYPES) : [_procType];
+  let groups = procGroups(missingOnly);
+  const missingOf = g => Object.keys(PROC_TYPES).filter(t => !g.docs[t].length);
+  if (missingOnly) groups = groups.filter(g => missingOf(g).some(t => types.includes(t)));
+  else groups = groups.filter(g => types.some(t => g.docs[t].length));
+  if (q) groups = groups.filter(g => [g.partNo, g.partName, ...Object.values(g.docs).flat().map(d => `${d.note || ''} ${d.fileName || ''}`)].join(' ').toLowerCase().includes(q));
+
+  const all = procGroups(false);
+  const cnt = t => PROC_DOCS.filter(d => d.type === t).length;
+  const incomplete = all.filter(g => missingOf(g).length).length;
+  sumEl.innerHTML = `<div class="form-card" style="padding:10px 14px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted)">
+      <span>품번 <b style="color:var(--text)">${all.length}</b>개</span>
+      ${Object.entries(PROC_TYPES).map(([k, t]) => `<span>${t.label} <b style="color:${t.color}">${cnt(k)}</b>건</span>`).join('')}
+      <span>3종이 다 갖춰지지 않은 품번 <b style="color:${incomplete ? 'var(--warn)' : 'var(--accent3)'}">${incomplete}</b>개</span>
+    </div>`;
+
+  if (!groups.length) {
+    listEl.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--muted)">${PROC_DOCS.length || missingOnly || q
+      ? '조건에 맞는 문서가 없습니다' : '아직 올린 공정 문서가 없습니다 — 오른쪽 위 \'PDF 업로드\'로 올리세요'}</div>`;
+    return;
+  }
+  listEl.innerHTML = groups.map(g => {
+    const rows = types.map(t => {
+      const T = PROC_TYPES[t], arr = g.docs[t], cur = arr[0];
+      if (!cur) return `<div class="proc-row" style="opacity:.75">
+          <span class="proc-tag" style="border-color:${T.color};color:${T.color}">${T.label}</span>
+          <span style="flex:1;color:var(--warn);font-size:12px">미등록 — ${T.name}</span>
+          <button class="btn btn-sm" onclick="openProcUpload('${t}', '${escapeHtml(g.partNo).replace(/'/g, "\\'")}')">올리기</button>
+        </div>`;
+      const old = arr.slice(1);
+      return `<div class="proc-row">
+          <span class="proc-tag" style="border-color:${T.color};color:${T.color}">${T.label}</span>
+          ${procDocInfoHtml(cur, true)}
+          ${procBtnsHtml(cur)}
+        </div>
+        ${old.length ? `<details style="margin:-2px 0 6px 52px"><summary style="cursor:pointer;font-size:11px;color:var(--muted);padding:2px 0">이전 개정 ${old.length}건</summary>
+          ${old.map(d => `<div class="proc-row" style="opacity:.8">${procDocInfoHtml(d, false)}${procBtnsHtml(d)}</div>`).join('')}</details>` : ''}`;
+    }).join('');
+    const miss = missingOf(g);
+    return `<div class="form-card" style="padding:12px 14px;margin-bottom:10px">
+        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--accent)">${escapeHtml(g.partNo)}</span>
+          <span style="font-size:13px;color:var(--text);flex:1;min-width:0">${escapeHtml(g.partName || '')}</span>
+          ${miss.length ? `<span style="font-size:11px;color:var(--warn)">미등록 ${miss.map(t => PROC_TYPES[t].label).join(' · ')}</span>`
+                        : `<span style="font-size:11px;color:var(--accent3)">3종 완비</span>`}
+          <button class="btn btn-sm" onclick="showPage('wi')" title="WI(작업표준서) 탭으로 이동">WI 보기</button>
+        </div>
+        ${rows}
+      </div>`;
+  }).join('');
+}
+
+function procDocInfoHtml(d, latest) {
+  return `<div style="flex:1;min-width:0;font-size:12px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline">
+        <b style="color:var(--text)">Rev.${escapeHtml(d.rev || '-')}</b>
+        <span style="font-family:'JetBrains Mono',monospace;color:var(--muted)">${escapeHtml(d.revDate || '')}</span>
+        ${latest ? '<span style="font-size:10px;color:var(--accent3);border:1px solid var(--accent3);border-radius:8px;padding:0 6px">최신</span>' : ''}
+        <span style="color:var(--muted)">${procFmtSize(d.size || 0)}</span>
+      </div>
+      ${d.note ? `<div style="color:var(--text);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.note)}</div>` : ''}
+      <div style="color:var(--muted);font-size:10px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.fileName || '')} · ${d.at ? new Date(d.at).toLocaleString('ko-KR') : ''}${d.device ? ' · ' + escapeHtml(d.device) : ''}</div>
+    </div>`;
+}
+
+function procBtnsHtml(d) {
+  const k = d._key;
+  return `<div style="display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end">
+      <button class="btn btn-sm" onclick="procOpen('${k}','view')" style="color:var(--accent);border-color:var(--accent)">보기</button>
+      <button class="btn btn-sm" onclick="procOpen('${k}','print')">인쇄</button>
+      <button class="btn btn-sm" onclick="procOpen('${k}','download')">다운로드</button>
+      <button class="btn btn-sm" onclick="deleteProcDoc('${k}')" style="color:var(--danger);border-color:var(--danger)" title="삭제 (관리자)">삭제</button>
+    </div>`;
+}
+
+// ── PDF 받기 · 보기 · 인쇄 · 다운로드 ──
+async function procFetchBlobUrl(d) {
+  if (_procBlobs.has(d._key)) return _procBlobs.get(d._key);
+  const snap = await fbDB.ref(FB_REF + '/procFiles/' + d._key).once('value');
+  const v = snap.val();
+  if (!v) throw new Error('파일 본문이 없습니다 (업로드가 끝나지 않았거나 삭제됨)');
+  const parts = Array.isArray(v) ? v : Object.keys(v).sort((a, b) => a - b).map(i => v[i]);
+  const bin = atob(parts.join(''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  _procBlobs.set(d._key, url);
+  return url;
+}
+
+async function procOpen(key, mode) {
+  const d = PROC_DOCS.find(x => x._key === key);
+  if (!d || !fbDB) return;
+  const label = `${d.partNo}_${PROC_TYPES[d.type]?.label || d.type}_Rev${d.rev || ''}`.replace(/[\\/:*?"<>|\s]+/g, '_');
+  // 팝업 차단을 피하려고 '보기'는 누른 즉시 창을 먼저 연다
+  const touch = matchMedia('(pointer:coarse)').matches; // 휴대폰·태블릿은 PDF 인쇄를 새 창에서
+  const win = (mode === 'view' || (mode === 'print' && touch)) ? window.open('', '_blank') : null;
+  if (win) win.document.write('<p style="font-family:sans-serif;padding:20px">PDF를 불러오는 중…</p>');
+  showToast('PDF 불러오는 중…');
+  try {
+    const url = await procFetchBlobUrl(d);
+    if (win) { win.location.href = url; if (mode === 'print') showToast('열린 화면의 인쇄 메뉴로 출력하세요'); return; }
+    if (mode === 'download') {
+      const a = document.createElement('a');
+      a.href = url; a.download = label + '.pdf'; a.click();
+      return;
+    }
+    // 인쇄: 숨긴 화면에 PDF를 띄워 바로 인쇄 창 열기 (안 되면 새 창으로)
+    let f = document.getElementById('procPrintFrame');
+    if (!f) { f = document.createElement('iframe'); f.id = 'procPrintFrame'; f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f); }
+    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { window.open(url, '_blank'); } };
+    f.src = url;
+  } catch (e) {
+    if (win) win.close();
+    showToast('PDF를 열지 못했습니다: ' + (e.message || e));
+  }
+}
+
+// ── 업로드 ──
+function openProcUpload(type, partNo) {
+  if (!fbDB) { showToast('Firebase 미연결 — 업로드할 수 없습니다'); return; }
+  requireAdmin(() => {
+    _procUpType = PROC_TYPES[type] ? type : _procUpType;
+    renderProcUpTypeBtns();
+    const seen = new Set();
+    document.getElementById('procUpPartList').innerHTML = PRODUCTS.map(p => ({ no: p.baseNo || p.no, name: p.name }))
+      .filter(x => !seen.has(procKey(x.no)) && seen.add(procKey(x.no)))
+      .map(x => `<option value="${escapeHtml(x.no)}">${escapeHtml(x.name || '')}</option>`).join('');
+    ['procUpPart', 'procUpName', 'procUpRev', 'procUpNote'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('procUpFile').value = '';
+    document.getElementById('procUpDate').value = todayDateStr();
+    document.getElementById('procUpMsg').textContent = '';
+    document.getElementById('procUpBtn').disabled = false;
+    if (partNo) { document.getElementById('procUpPart').value = partNo; onProcUpPartInput(); }
+    document.getElementById('procUploadModal').style.display = 'flex';
+    navPushModal('procUploadModal');
+  });
+}
+
+function closeProcUpload() {
+  navCloseModal();
+  document.getElementById('procUploadModal').style.display = 'none';
+}
+
+function renderProcUpTypeBtns() {
+  document.getElementById('procUpTypeBtns').innerHTML = Object.entries(PROC_TYPES).map(([k, t]) =>
+    `<button type="button" class="period-btn${_procUpType === k ? ' active' : ''}" onclick="_procUpType='${k}';renderProcUpTypeBtns();onProcUpPartInput()" title="${t.name}">${t.label}<br><span style="font-size:10px;font-weight:400">${t.name}</span></button>`).join('');
+}
+
+// 품번을 고르면 품명 자동 입력 + 같은 종류의 최신 개정 번호 안내
+function onProcUpPartInput() {
+  const no = document.getElementById('procUpPart').value;
+  const k = procKey(no);
+  const p = PRODUCTS.find(x => procKey(x.baseNo || x.no) === k);
+  const prev = PROC_DOCS.filter(d => procKey(d.partNo) === k && d.type === _procUpType).sort(procNewer)[0];
+  const nameEl = document.getElementById('procUpName');
+  if (!nameEl.value.trim() || nameEl.dataset.auto === '1') { nameEl.value = p?.name || prev?.partName || ''; nameEl.dataset.auto = '1'; }
+  document.getElementById('procUpMsg').textContent = prev
+    ? `이미 ${PROC_TYPES[_procUpType].label} Rev.${prev.rev || '-'} (${prev.revDate || ''})이 있습니다 — 올리면 새 개정판이 되고 이전 판은 보관됩니다.`
+    : '';
+}
+document.addEventListener('input', e => { if (e.target?.id === 'procUpName') e.target.dataset.auto = ''; });
+
+function onProcUpFile() {
+  const f = document.getElementById('procUpFile').files[0];
+  if (!f) return;
+  const m = f.name.match(/rev\.?\s*(\d+)/i); // 파일 이름에 Rev가 있으면 개정 번호 칸에 미리 채움
+  if (m && !document.getElementById('procUpRev').value) document.getElementById('procUpRev').value = m[1];
+}
+
+async function submitProcUpload() {
+  const msg = document.getElementById('procUpMsg'), btn = document.getElementById('procUpBtn');
+  const partNo = document.getElementById('procUpPart').value.trim();
+  const partName = document.getElementById('procUpName').value.trim();
+  const rev = document.getElementById('procUpRev').value.trim();
+  const revDate = document.getElementById('procUpDate').value;
+  const note = document.getElementById('procUpNote').value.trim();
+  const file = document.getElementById('procUpFile').files[0];
+  const err = t => { msg.style.color = 'var(--danger)'; msg.textContent = t; };
+  if (!partNo) return err('품번을 입력하세요');
+  if (!file) return err('PDF 파일을 고르세요');
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') return err('PDF 파일만 올릴 수 있습니다');
+  if (file.size > PROC_MAX_MB * 1048576) return err(`파일이 너무 큽니다 (${procFmtSize(file.size)}) — ${PROC_MAX_MB}MB 이하로 올려 주세요`);
+  btn.disabled = true;
+  msg.style.color = 'var(--muted)';
+  try {
+    msg.textContent = '파일 읽는 중…';
+    const b64 = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(',')[1] || '');
+      r.onerror = () => rej(r.error);
+      r.readAsDataURL(file);
+    });
+    const id = fbDB.ref(FB_REF + '/procDocs').push().key;
+    const n = Math.ceil(b64.length / PROC_CHUNK);
+    for (let i = 0; i < n; i++) {
+      msg.textContent = `올리는 중… ${Math.round(i / n * 100)}%`;
+      await fbDB.ref(`${FB_REF}/procFiles/${id}/${i}`).set(b64.slice(i * PROC_CHUNK, (i + 1) * PROC_CHUNK));
+    }
+    // 본문을 다 올린 뒤 목록에 등록 (중간에 끊겨도 목록에 깨진 문서가 보이지 않게)
+    const meta = { type: _procUpType, partNo, partName, rev, revDate, note, fileName: file.name, size: file.size, chunks: n, at: new Date().toISOString(), device: deviceName() };
+    await fbDB.ref(`${FB_REF}/procDocs/${id}`).set(meta);
+    audit('공정문서 업로드', `${partNo} ${PROC_TYPES[_procUpType].label}`, `Rev.${rev || '-'} · ${file.name}`);
+    showToast(`${PROC_TYPES[_procUpType].label} 업로드 완료`);
+    closeProcUpload();
+  } catch (e) {
+    err('업로드 실패: ' + (e.code || e.message || e));
+    btn.disabled = false;
+  }
+}
+
+function deleteProcDoc(key) {
+  const d = PROC_DOCS.find(x => x._key === key);
+  if (!d) return;
+  requireAdmin(() => {
+    if (!confirm(`공정 문서를 삭제할까요?\n\n${d.partNo} ${PROC_TYPES[d.type]?.label || d.type} Rev.${d.rev || '-'}\n${d.fileName || ''}\n\n삭제하면 되돌릴 수 없습니다.`)) return;
+    Promise.all([fbDB.ref(`${FB_REF}/procDocs/${key}`).remove(), fbDB.ref(`${FB_REF}/procFiles/${key}`).remove()])
+      .then(() => { audit('공정문서 삭제', `${d.partNo} ${PROC_TYPES[d.type]?.label || d.type}`, `Rev.${d.rev || '-'} · ${d.fileName || ''}`); showToast('삭제했습니다'); })
+      .catch(e => showToast('삭제 실패: ' + (e.code || e.message)));
+  });
+}
+
 async function openWiApp() {
   const url = await resolveWiUrl();
   if (url) window.open(url, '_blank'); else showToast('서버에 wi 폴더가 없습니다 — GitHub에 올렸는지 확인하세요');
@@ -8513,29 +8881,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ══ 업데이트 내용 ══
 // 배너에는 오늘(UPDATE_DATE) 바꾼 내용만 표시 — 날짜가 바뀌면 목록을 통째로 새로 쓴다 (전날 항목은 지움)
-const UPDATE_DATE = '2026-12-25';
+const UPDATE_DATE = '2026-12-28';
 const UPDATE_NOTES = [
-  '추이 탭 추가 (대시보드 옆) — 라인별 OEE · 가용률 · 성능률 · 품질률 그래프, 주간 / 일별 전환, 전체 라인 / 가동 라인만 필터',
-  '추이 그래프 아래에 전일 대비 결과 문장 표시 (예: 전일보다 1.2%p 좋아졌습니다)',
-  '현황판 모드: 가동현황 → 대시보드 → 추이 순서로 전환, 추이에서는 지표를 자동으로 넘김 · 가동중/수리대기 라인이 없으면 가동현황 건너뜀',
-  '대시보드 OEE 박스 배경색을 목표 대비 차등 표시 (85%↑ 연한 초록 / 70~85% 노랑 / 70%↓ 빨강)',
-  '가동률 · 성능률 · 품질률 원 안 글자가 가려지던 문제 수정 (영문 이름을 원 아래로)',
-  '헤더 로고를 회사 로고로 변경',
-  '\'지금 업데이트\'를 눌러도 업데이트 배너가 한 번 더 뜨던 문제 수정',
-  '추이 요약에서 라인별 전일 대비 문장을 라인 이름 아래 한 줄로 정리 · 값을 장비명 바로 옆에 표시',
-  '추이 그래프 장비 색을 화면에 보이는 장비 순서대로 지정 (9번째 이후 장비도 색 구분)',
-  '추이 탭도 HTML · PDF · 엑셀(CSV)로 다운로드 (그래프 · 전일 대비 요약 · 표 포함)',
-  '추이 요약이 주간 보기에서는 전주 대비, 일별 보기에서는 전일 대비로 바뀌도록 수정',
-  '추이 탭에서 특정 장비 카드에만 진한 테두리가 생기던 것 제거',
-  '추이 탭은 분석 탭처럼 가동 1분 이상인 실적만 집계 (\'건\' → \'가동 N회\')',
-  '추이 카드에 지표별 통계 표시 — 품질률: 불량 수량·불량률 / 가용률: 가동시간·손실시간 / 성능률: 생산·이론 생산량',
-  '실적 입력 · 수정의 불량 유형 칸이 이름 길이에 맞게 늘어나 이름이 잘리지 않도록 수정',
-  '이력조회(실적 줄 선택 시) · 분석 탭의 불량 유형 이름도 잘리지 않고 전체 표시',
-  '다크모드 글자 시인성 개선 — 회색 보조 글자 · 비가동 표시 · 보라색 손실코드를 더 밝게 (모든 탭 공통)',
-  '화면 전체의 장식 이모지를 정리해 더 깔끔하게 — 탭 · 메뉴 · 수정/삭제 버튼은 단색 아이콘, 라인 상태는 색 점으로 표시, 품번 · 손실코드에 등록한 이모지는 화면에서 숨김',
-  '휴대폰처럼 좁은 화면에서 헤더 오른쪽 날짜 · 주차가 잘리던 문제 수정 (좁은 화면에서는 제목을 짧게 표시)',
-  '이력조회에 코드 · 내용 검색 추가 — 손실코드 · 메모 · 불량유형 · 입력자 등으로 실적 필터 (예: SAMPLE)',
-  '이력조회 검색 정밀화 — 정확히 일치 · 검색 범위 선택 · -단어 제외 · "문구" 검색 (SAMPLE만, MASTER SAMPLE 제외)',
+  '공정문서 탭 추가 (WI 앞) — PFC 공정흐름도 · PFMEA 잠재적 고장영향분석 · CONTROL PLAN 관리계획서 PDF를 품번별 폴더로 정리',
+  'PDF 업로드 시 문서 종류 · 품번을 고르면 품명 자동 입력, 같은 품번 · 종류로 다시 올리면 새 개정판 (이전 개정판은 보관)',
+  '공정문서 보기 · 인쇄 · 다운로드 — 모든 사용자가 바로 출력 가능 (업로드 · 삭제는 관리자 PIN)',
+  '공정문서 종류별 보기 · 검색 · 3종이 빠진 품번 확인 (미등록 문서는 바로 올리기 버튼)',
 ];
 
 // ══ Service Worker 등록 ══

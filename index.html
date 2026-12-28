@@ -483,11 +483,13 @@ optgroup{color:var(--muted);font-style:normal}
 .collapse-head:hover .collapse-arrow{color:var(--accent);border-color:var(--accent)}
 
 /* 공정 문서 */
-.proc-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border);flex-wrap:wrap}
+.proc-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--border);flex-wrap:wrap}
 .proc-row:last-child{border-bottom:none}
 .proc-sug:hover{background:var(--bg3)}
+#page-procdocs .btn-sm{font-size:13px;padding:7px 13px}
+#page-procdocs .period-btn{font-size:15px}
 .proc-sug:last-child{border-bottom:none!important}
-.proc-tag{flex-shrink:0;width:44px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;border:1px solid;border-radius:6px;padding:2px 0}
+.proc-tag{flex-shrink:0;width:60px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;border:1px solid;border-radius:6px;padding:2px 0}
 
 /* EXPORT (HTML/PDF 다운로드) */
 #exportWrap{position:relative;flex-shrink:0;display:none}
@@ -1607,12 +1609,12 @@ optgroup{color:var(--muted);font-style:normal}
   <div class="period-toggle" id="procTypeBtns" style="margin-bottom:8px"></div>
   <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
     <input type="text" class="field-input" id="procSearch" autocomplete="off" placeholder="품번 · 품명 · 메모 검색" oninput="renderProcDocs()" style="flex:1;min-width:180px">
-    <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer">
+    <label style="font-size:14px;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer">
       <input type="checkbox" id="procMissingOnly" onchange="renderProcDocs()"> 빠진 문서가 있는 품번만 (등록 품번 포함)</label>
   </div>
   <div id="procSummary"></div>
   <div id="procList"></div>
-  <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6">
+  <div style="font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6">
     문서를 누르면 보기 · 인쇄 · 다운로드를 할 수 있습니다. 같은 품번 · 같은 종류로 다시 올리면 새 개정판이 되고, 이전 개정판은 '이전 개정'에 보관됩니다.
     업로드 · 삭제는 할 때마다 관리자 PIN을 확인합니다.
   </div>
@@ -8503,14 +8505,14 @@ function renderProcDocs() {
   const all = procGroups(false);
   const cnt = t => PROC_DOCS.filter(d => d.type === t).length;
   const incomplete = all.filter(g => missingOf(g).length).length;
-  sumEl.innerHTML = `<div class="form-card" style="padding:10px 14px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted)">
+  sumEl.innerHTML = `<div class="form-card" style="padding:10px 14px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--muted)">
       <span>품번 <b style="color:var(--text)">${all.length}</b>개</span>
       ${Object.entries(PROC_TYPES).map(([k, t]) => `<span>${t.label} <b style="color:${t.color}">${cnt(k)}</b>건</span>`).join('')}
       <span>3종이 다 갖춰지지 않은 품번 <b style="color:${incomplete ? 'var(--warn)' : 'var(--accent3)'}">${incomplete}</b>개</span>
     </div>`;
 
   if (!groups.length) {
-    listEl.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--muted)">${PROC_DOCS.length || missingOnly || q
+    listEl.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--muted);font-size:15px">${PROC_DOCS.length || missingOnly || q
       ? '조건에 맞는 문서가 없습니다' : '아직 올린 공정 문서가 없습니다 — 오른쪽 위 \'PDF 업로드\'로 올리세요'}</div>`;
     return;
   }
@@ -8519,7 +8521,7 @@ function renderProcDocs() {
       const T = PROC_TYPES[t], arr = g.docs[t], cur = arr[0];
       if (!cur) return `<div class="proc-row" style="opacity:.75">
           <span class="proc-tag" style="border-color:${T.color};color:${T.color}">${T.label}</span>
-          <span style="flex:1;color:var(--warn);font-size:12px">미등록 — ${T.name}</span>
+          <span style="flex:1;color:var(--warn);font-size:14px">미등록 — ${T.name}</span>
           <button class="btn btn-sm" onclick="openProcUpload('${t}', '${escapeHtml(g.partNo).replace(/'/g, "\\'")}')">올리기</button>
         </div>`;
       const old = arr.slice(1);
@@ -8528,16 +8530,16 @@ function renderProcDocs() {
           ${procDocInfoHtml(cur, true)}
           ${procBtnsHtml(cur)}
         </div>
-        ${old.length ? `<details style="margin:-2px 0 6px 52px"><summary style="cursor:pointer;font-size:11px;color:var(--muted);padding:2px 0">이전 개정 ${old.length}건</summary>
+        ${old.length ? `<details style="margin:-2px 0 6px 52px"><summary style="cursor:pointer;font-size:13px;color:var(--muted);padding:3px 0">이전 개정 ${old.length}건</summary>
           ${old.map(d => `<div class="proc-row" style="opacity:.8">${procDocInfoHtml(d, false)}${procBtnsHtml(d)}</div>`).join('')}</details>` : ''}`;
     }).join('');
     const miss = missingOf(g);
     return `<div class="form-card" style="padding:12px 14px;margin-bottom:10px">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px">
-          <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--accent)">${escapeHtml(g.partNo)}</span>
-          <span style="font-size:13px;color:var(--text);flex:1;min-width:0">${escapeHtml(g.partName || '')}</span>
-          ${miss.length ? `<span style="font-size:11px;color:var(--warn)">미등록 ${miss.map(t => PROC_TYPES[t].label).join(' · ')}</span>`
-                        : `<span style="font-size:11px;color:var(--accent3)">3종 완비</span>`}
+          <span style="font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;color:var(--accent)">${escapeHtml(g.partNo)}</span>
+          <span style="font-size:16px;color:var(--text);flex:1;min-width:0">${escapeHtml(g.partName || '')}</span>
+          ${miss.length ? `<span style="font-size:13px;color:var(--warn)">미등록 ${miss.map(t => PROC_TYPES[t].label).join(' · ')}</span>`
+                        : `<span style="font-size:13px;color:var(--accent3)">3종 완비</span>`}
           <button class="btn btn-sm" onclick="showPage('wi')" title="WI(작업표준서) 탭으로 이동">WI 보기</button>
         </div>
         ${rows}
@@ -8546,15 +8548,15 @@ function renderProcDocs() {
 }
 
 function procDocInfoHtml(d, latest) {
-  return `<div style="flex:1;min-width:0;font-size:12px">
+  return `<div style="flex:1;min-width:0;font-size:14px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline">
         <b style="color:var(--text)">Rev.${escapeHtml(d.rev || '-')}</b>
         <span style="font-family:'JetBrains Mono',monospace;color:var(--muted)">${escapeHtml(d.revDate || '')}</span>
-        ${latest ? '<span style="font-size:10px;color:var(--accent3);border:1px solid var(--accent3);border-radius:8px;padding:0 6px">최신</span>' : ''}
+        ${latest ? '<span style="font-size:12px;color:var(--accent3);border:1px solid var(--accent3);border-radius:8px;padding:0 7px">최신</span>' : ''}
         <span style="color:var(--muted)">${procFmtSize(d.size || 0)}</span>
       </div>
       ${d.note ? `<div style="color:var(--text);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.note)}</div>` : ''}
-      <div style="color:var(--muted);font-size:10px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.fileName || '')} · ${d.at ? new Date(d.at).toLocaleString('ko-KR') : ''}${d.device ? ' · ' + escapeHtml(d.device) : ''}</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.fileName || '')} · ${d.at ? new Date(d.at).toLocaleString('ko-KR') : ''}${d.device ? ' · ' + escapeHtml(d.device) : ''}</div>
     </div>`;
 }
 
@@ -8988,15 +8990,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ══ 업데이트 내용 ══
 // 배너에는 오늘(UPDATE_DATE) 바꾼 내용만 표시 — 날짜가 바뀌면 목록을 통째로 새로 쓴다 (전날 항목은 지움)
-const UPDATE_DATE = '2026-12-28';
+const UPDATE_DATE = '2026-12-29';
 const UPDATE_NOTES = [
-  '공정문서 탭 추가 (WI 앞) — PFC 공정흐름도 · PFMEA 잠재적 고장영향분석 · CONTROL PLAN 관리계획서 PDF를 품번별 폴더로 정리',
-  'PDF 업로드 시 문서 종류 · 품번을 고르면 품명 자동 입력, 같은 품번 · 종류로 다시 올리면 새 개정판 (이전 개정판은 보관)',
-  '공정문서 보기 · 인쇄 · 다운로드 — 모든 사용자가 바로 출력 가능 (업로드 · 삭제는 관리자 PIN)',
-  '공정문서 종류별 보기 · 검색 · 3종이 빠진 품번 확인 (미등록 문서는 바로 올리기 버튼)',
-  '공정문서 업로드 창의 품번 목록이 고르기 전까지 닫히지 않던 문제 수정 — 고르거나 바깥을 누르면 닫힘 (방향키 · Enter · Esc 지원)',
-  '공정문서 업로드 · 삭제는 할 때마다 관리자 PIN 확인 (PIN이 없으면 먼저 설정)',
-  '추이 탭 설정(지표 · 주간/일별 · 기간 · 라인 필터 · 지표 자동 전환)을 모든 기기에서 동일하게 유지 — 한 기기에서 바꾸면 다른 기기에도 바로 반영',
+  '공정문서 탭 글자 크기 키움 — 품번 · 품명 · 문서 정보 · 버튼이 더 크게 보이도록',
 ];
 
 // ══ Service Worker 등록 ══

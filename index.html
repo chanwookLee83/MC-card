@@ -496,6 +496,48 @@ optgroup{color:var(--muted);font-style:normal}
 #exportMenu{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:150;background:var(--bg2);border:1px solid var(--accent);border-radius:10px;padding:6px;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,0.35)}
 .export-item{display:block;width:100%;background:none;border:none;border-radius:7px;color:var(--text);font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:600;padding:9px 10px;text-align:left;cursor:pointer;white-space:nowrap}
 .export-item:hover{background:var(--bg3);color:var(--accent)}
+/* 마스터샘플 테스트 */
+.ms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.ms-item{display:grid;grid-template-columns:minmax(120px,1.3fr) 90px minmax(190px,1.6fr) 56px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.ms-item.head{padding:0 0 6px;font-size:13px;color:var(--muted)}
+.ms-name{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.ms-exp{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;color:var(--warn);text-align:center;overflow-wrap:anywhere}
+.ms-res{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;text-align:center;color:var(--muted)}
+.ms-ok{color:var(--accent3)!important}
+.ms-ng{color:var(--danger)!important}
+.ms-in{display:flex;gap:6px}
+.ms-in .period-btn{border:1px solid var(--border);background:var(--bg2);min-height:44px;font-size:15px}
+.ms-in .period-btn.active{background:var(--accent)}
+.ms-tbl{border-collapse:collapse;width:100%;font-size:14px}
+.ms-tbl th,.ms-tbl td{border:1px solid var(--border);padding:6px 10px;text-align:center;white-space:nowrap}
+.ms-tbl th{background:var(--bg3);font-weight:600}
+.ms-row{display:grid;grid-template-columns:minmax(0,1.5fr) 110px minmax(0,1fr) auto auto;gap:6px;margin-bottom:6px;align-items:center}
+.ms-row .field-input{padding:9px 8px;font-size:14px}
+.ms-idx{display:grid;grid-template-columns:1fr 90px auto;gap:6px;margin-bottom:6px;align-items:center}
+.ms-rev{display:grid;grid-template-columns:64px 146px minmax(0,1fr) 96px auto;gap:6px;margin-bottom:6px;align-items:center}
+.ms-idx .field-input,.ms-rev .field-input{padding:9px 8px;font-size:14px;min-width:0}
+.ms-docs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin-top:10px}
+.ms-docs>div{min-width:0;max-width:100%}
+.ms-docs>div:first-child{flex:1 1 420px}
+.ms-docs .ms-note{white-space:normal;text-align:left;min-width:160px;overflow-wrap:anywhere}
+@media(max-width:600px){
+  .ms-rev{grid-template-columns:56px minmax(0,1fr) minmax(0,.8fr) auto;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  .ms-rev .ms-rnote{order:9;grid-column:1/-1}
+}
+.ms-range{font-size:12px;font-weight:400;color:var(--muted)}
+.ms-tol{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;color:var(--muted);padding:0 0 6px 10px}
+.ms-tol label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ms-tol .field-input{width:84px}
+.ms-tol span{color:var(--accent3);font-weight:700}
+@media(max-width:600px){
+  .ms-item{grid-template-columns:1fr auto 44px;gap:6px 10px}
+  .ms-item.head{display:none}
+  .ms-item .ms-in{grid-column:1/-1;grid-row:2}
+  .ms-exp::before{content:'기준 ';font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:400;color:var(--muted)}
+  .ms-row{grid-template-columns:1fr 1fr auto auto;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  .ms-row .field-input:first-child{grid-column:1/-1}
+}
+@media print{.ms-tbl th,.ms-tbl td{white-space:normal;padding:4px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -544,6 +586,7 @@ optgroup{color:var(--muted);font-style:normal}
   <button class="tab-btn" onclick="showPage('schedule',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span> 생산일정</button>
   <button class="tab-btn" onclick="showPage('analysis',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M11 20V4M17 20v-6M3 20h18"/></svg></span> 분석</button>
   <button class="tab-btn" onclick="showPage('lot',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span> LOT 추적</button>
+  <button class="tab-btn" onclick="showPage('master',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></span> 마스터샘플</button>
   <button class="tab-btn" onclick="showPage('daily',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg></span> 일상점검</button>
   <button class="tab-btn" onclick="showPage('procdocs',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg></span> 공정문서</button>
   <button class="tab-btn" onclick="showPage('wi',this)"><span class="tab-emoji"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></span> WI</button>
@@ -1150,7 +1193,132 @@ optgroup{color:var(--muted);font-style:normal}
   </div>
 </div>
 
+<!-- ══════════════════════════════════════
+     PAGE 8-B : 마스터샘플 테스트 (Master Sample Check Sheet — 품번별 마스터 기준 등록 · 테스트 · 이력)
+══════════════════════════════════════ -->
+<div class="page" id="page-master">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+    <div class="section-title" style="margin-bottom:0;flex:1">마스터샘플 테스트</div>
+    <span id="msConnState" style="font-size:12px;color:var(--muted)"></span>
+  </div>
+  <div class="period-toggle" id="msSubBtns"></div>
+
+  <!-- 테스트 -->
+  <div id="msTest">
+    <div class="form-card">
+      <div class="ms-grid">
+        <div class="field-wrap">
+          <div class="field-label">품번</div>
+          <select class="field-input" id="msPart" onchange="selectMasterSpec(this.value)"></select>
+        </div>
+        <div class="field-wrap">
+          <div class="field-label">교대</div>
+          <div class="period-toggle" id="msShiftBtns" style="margin-bottom:0"></div>
+        </div>
+      </div>
+      <div id="msStatus" style="margin-top:12px"></div>
+    </div>
+    <div id="msForm"></div>
+  </div>
+
+  <!-- 이력 -->
+  <div id="msHist" style="display:none">
+    <div class="ms-grid" style="margin-bottom:12px">
+      <input type="month" class="field-input" id="msHistMonth" aria-label="조회할 달" onchange="renderMasterHist()">
+      <select class="field-input" id="msHistPart" aria-label="품번 필터" onchange="renderMasterHist()"></select>
+      <select class="field-input" id="msHistResult" aria-label="판정 필터" onchange="renderMasterHist()">
+        <option value="">전체 판정</option><option value="OK">OK만</option><option value="NG">NG만</option>
+      </select>
+    </div>
+    <div id="msHistList"></div>
+  </div>
+
+  <!-- 마스터 등록 -->
+  <div id="msSpecs" style="display:none">
+    <button class="btn btn-primary no-export" onclick="openMasterSpec()" style="margin-bottom:12px">+ 품번별 마스터 등록</button>
+    <div class="form-card" style="padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span id="msShiftInfo" style="flex:1;min-width:200px;font-size:15px"></span>
+      <button class="btn btn-sm" onclick="openMasterShift()" style="font-size:14px;color:var(--accent)">교대 시간 변경</button>
+    </div>
+    <div id="msSpecList"></div>
+  </div>
+</div>
+
 </main>
+
+<!-- 마스터샘플 교대 시간 팝업 -->
+<div class="modal-overlay" id="masterShiftModal" style="display:none">
+  <div class="modal-box" style="border:1px solid var(--accent)">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--accent)">교대 시간 설정</div>
+      <button class="modal-close" onclick="closeMasterShift()" aria-label="닫기">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field-wrap"><div class="field-label">주간 시작</div><input type="time" class="field-input" id="msDayStart" aria-label="주간 시작"></div>
+      <div class="field-wrap"><div class="field-label">야간 시작</div><input type="time" class="field-input" id="msNightStart" aria-label="야간 시작"></div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-top:10px">마스터샘플 탭의 주간 · 야간 자동 구분에만 쓰이고 모든 기기에 함께 적용됩니다. 이미 저장된 기록은 바뀌지 않습니다.</div>
+    <div id="msShiftMsg" role="alert" style="font-size:14px;color:var(--danger);min-height:20px;margin-top:6px"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-save" id="msShiftBtn" onclick="saveMasterShift()" style="flex:1;padding:12px">저장</button>
+      <button class="btn btn-sm" onclick="closeMasterShift()" style="flex:0.4;border-radius:10px;justify-content:center">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- 마스터 등록 팝업 -->
+<div class="modal-overlay" id="masterSpecModal" style="display:none;align-items:flex-start;overflow-y:auto">
+  <div class="modal-box" style="border:1px solid var(--accent);margin:auto;max-width:640px">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--accent)" id="msSpecTitle">마스터 등록</div>
+      <button class="modal-close" onclick="closeMasterSpec()" aria-label="닫기">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="ms-grid">
+        <div class="field-wrap">
+          <div class="field-label">품번</div>
+          <div id="msSpecPartWrap" style="position:relative">
+            <input type="text" class="field-input" id="msSpecPart" autocomplete="off" placeholder="품번 · 품명 입력 또는 목록에서 선택"
+              oninput="renderMasterPartSuggest()" onfocus="renderMasterPartSuggest(true)" onclick="renderMasterPartSuggest(true)" onkeydown="onMasterPartKey(event)" onblur="setTimeout(hideMasterPartSuggest,150)">
+            <div id="msSpecPartDrop" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:1200;background:var(--bg2);border:1px solid var(--accent);border-radius:10px;max-height:260px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.35)"></div>
+          </div>
+          <div id="msSpecPartInfo" style="font-size:13px;color:var(--muted);min-height:18px"></div>
+        </div>
+        <div class="field-wrap">
+          <div class="field-label">시트 번호 · 설비 (선택)</div>
+          <input type="text" class="field-input" id="msSpecSheet" autocomplete="off" placeholder="예) #5">
+        </div>
+      </div>
+      <div class="field-wrap" id="msCopyWrap">
+        <div class="field-label">다른 품번에서 복사 (선택)</div>
+        <select class="field-input" id="msSpecCopy" onchange="copyMasterSpec(this.value)"></select>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">마스터 샘플 종류와 기준값</div>
+        <div id="msItemRows"></div>
+        <button class="btn btn-sm" onclick="addMasterItem()" style="align-self:flex-start;font-size:14px">+ 종류 추가</button>
+      </div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.6">
+        기준값은 정상 설비가 이 마스터를 넣었을 때 나와야 하는 값입니다. 불량 마스터는 NG, 양품 마스터는 OK로 등록하세요. 번호가 여러 개면 쉼표로 구분합니다 (예: 3, 5). 치수는 기준 치수와 공차를 입력하면 측정값이 범위 안일 때 OK입니다.
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Sample Index (보유 수량)</div>
+        <div id="msIndexRows"></div>
+        <button class="btn btn-sm" onclick="addMasterIndex()" style="align-self:flex-start;font-size:14px">+ 샘플 추가</button>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">개정 이력</div>
+        <div id="msRevRows"></div>
+        <button class="btn btn-sm" onclick="addMasterRev()" style="align-self:flex-start;font-size:14px">+ 개정 추가</button>
+      </div>
+      <div id="msSpecMsg" role="alert" style="font-size:14px;color:var(--danger);min-height:18px"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-save" id="msSpecBtn" onclick="saveMasterSpec()" style="flex:1;padding:12px">저장</button>
+      <button class="btn btn-sm" onclick="closeMasterSpec()" style="flex:0.4;border-radius:10px;justify-content:center">취소</button>
+    </div>
+  </div>
+</div>
 
 <!-- ══════════════════════════════════════
      MODALS
@@ -1734,6 +1902,7 @@ optgroup{color:var(--muted);font-style:normal}
     <button class="bnav-btn" onclick="showPage('schedule',null,'schedule')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>생산일정</button>
     <button class="bnav-btn" onclick="showPage('analysis',null,'analysis')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M11 20V4M17 20v-6M3 20h18"/></svg></span>분석</button>
     <button class="bnav-btn" onclick="showPage('lot',null,'lot')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>LOT</button>
+    <button class="bnav-btn" onclick="showPage('master',null,'master')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></span>마스터샘플</button>
     <button class="bnav-btn" onclick="showPage('daily',null,'daily')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg></span>일상점검</button>
     <button class="bnav-btn" onclick="showPage('procdocs',null,'procdocs')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg></span>공정문서</button>
     <button class="bnav-btn" onclick="showPage('wi',null,'wi')"><span class="bnav-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></span>WI</button>
@@ -2174,7 +2343,7 @@ function setupRealtimeSync() {
   metaSync('products',    v => { PRODUCTS = v; });
   metaSync('lossCodes',   v => { LOSS_CODES = v; });
   metaSync('defectCodes', v => { DEFECT_CODES = v; });
-  fbDB.ref(FB_REF + '/settings').on('value', snap => { SETTINGS = snap.val() || {}; });
+  fbDB.ref(FB_REF + '/settings').on('value', snap => { SETTINGS = snap.val() || {}; onMasterSettings(); });
   // 추이 설정 — 처음 연결 시 공용 설정을 받아오고, 이후 다른 기기에서 바꾸면 바로 반영
   let _trendFirst = true;
   fbDB.ref(FB_REF + '/trendState').on('value', snap => {
@@ -2398,7 +2567,7 @@ function onDateInput() {
 }
 
 // ══ 탭 전환 ══
-const PAGE_ORDER = ['lines','dashboard','trend','input','history','schedule','analysis','lot','daily','procdocs','wi','settings'];
+const PAGE_ORDER = ['lines','dashboard','trend','input','history','schedule','analysis','lot','master','daily','procdocs','wi','settings'];
 
 // 설정 탭 안의 화면 (품번관리 · 코드관리 · 라인관리) — 마지막으로 본 화면을 기기별로 기억
 const SETTINGS_SUBS = ['products', 'codes', 'line-mgmt'];
@@ -2446,6 +2615,7 @@ function showPage(name, tabEl, bnavId) {
   if (name === 'lines') renderLineStatus();
   if (name === 'schedule')  renderScheduleList();
   if (name === 'lot')       initLotPage();
+  if (name === 'master')    initMasterPage();
   if (name === 'daily')     initDailyPage();
   if (name === 'procdocs')  initProcDocsPage();
   if (name === 'wi')        initWiPage();
@@ -2518,7 +2688,7 @@ document.addEventListener('touchend', e => {
 
 // ══ 현재 화면 HTML / PDF 다운로드 ══
 // 실적입력·품번관리·코드관리·가동현황은 조회용 화면이 아니라 제외
-const EXPORT_PAGES = { dashboard:'대시보드', trend:'추이', history:'이력조회', 'line-mgmt':'라인관리', schedule:'생산일정', analysis:'분석', lot:'LOT추적' };
+const EXPORT_PAGES = { dashboard:'대시보드', trend:'추이', history:'이력조회', 'line-mgmt':'라인관리', schedule:'생산일정', analysis:'분석', lot:'LOT추적', master:'마스터샘플' };
 
 function toggleExportMenu(e) {
   e.stopPropagation();
@@ -2559,7 +2729,7 @@ function buildExportHtml(name, forPrint) {
   clone.querySelectorAll('[data-export-hidden], .no-export, button:not(.period-btn), .period-btn:not(.active)')
     .forEach(el => el.remove());
   // 추이: '표로 보기'를 펼친 상태로 (PDF에도 표가 함께 나오도록)
-  if (name === 'trend') clone.querySelectorAll('details').forEach(d => d.setAttribute('open', ''));
+  if (name === 'trend' || name === 'master') clone.querySelectorAll('details').forEach(d => d.setAttribute('open', ''));
   [clone, ...clone.querySelectorAll('*')].forEach(el => {
     [...el.attributes].forEach(a => { if (a.name.startsWith('on')) el.removeAttribute(a.name); });
   });
@@ -2642,6 +2812,7 @@ function exportCsv(name) {
   let rows = [];
   if (name === 'dashboard') rows = recordsCsvRows(dashFilter === 'all' ? RECORDS : RECORDS.filter(r => r.partNo === dashFilter));
   else if (name === 'lot') rows = lotCsvRows();
+  else if (name === 'master') rows = masterCsvRows();
   else if (name === 'history') rows = recordsCsvRows(histBaseRecords());
   else if (name === 'schedule') {
     rows = [['날짜','품번','품명','계획','실적','달성률(%)','상태','라인','진행 시작'],
@@ -7485,7 +7656,7 @@ function scheduleLineStatusReset() {
 // ══════════════════════════════════════
 let _navIgnorePop = false;     // 코드에서 직접 history.back()을 호출했을 때 popstate 중복 처리 방지
 let _navCurrentPage = 'lines'; // 현재 활성 탭 (popstate 복원용)
-const ALL_MODAL_IDS = ['procUploadModal','productModal','codeModal','recordEditModal','lineModal','deleteModal','timeWarnModal','workerLogModal','pinModal','auditModal','backupModal','lotCameraModal','downtimeLineModal'];
+const ALL_MODAL_IDS = ['masterShiftModal','masterSpecModal','procUploadModal','productModal','codeModal','recordEditModal','lineModal','deleteModal','timeWarnModal','workerLogModal','pinModal','auditModal','backupModal','lotCameraModal','downtimeLineModal'];
 
 function navGetOpenModalId() {
   for (const id of ALL_MODAL_IDS) {
@@ -7588,10 +7759,10 @@ function guardAdmin(names) {
   });
 }
 
-// 공정문서 업로드·삭제 전용 — 10분 유예 없이 매번 PIN 확인, PIN이 없으면 먼저 설정하게 함
-function requireAdminPinAlways(cb) {
+// 공정문서 업로드·삭제, 마스터샘플 기준 등록·수정·삭제 전용 — 10분 유예 없이 매번 PIN 확인, PIN이 없으면 먼저 설정하게 함
+function requireAdminPinAlways(cb, what = '공정문서 업로드·삭제') {
   if (!SETTINGS.adminPinHash) {
-    showToast('공정문서 업로드·삭제에는 관리자 PIN이 필요합니다 — 먼저 PIN을 설정하세요');
+    showToast(`${what}에는 관리자 PIN이 필요합니다 — 먼저 PIN을 설정하세요`);
     openPinModal('set', cb);
     return;
   }
@@ -8764,6 +8935,626 @@ function deleteProcDoc(key) {
   });
 }
 
+// ══════════════════════════════════════
+//  마스터샘플 테스트 (Master Sample Check Sheet)
+//  · 기준: mc/masterSpecs/<id>  · 테스트 기록: mc/masterChecks/<YYYY-MM>/<id> (달별로 나눠 필요한 달만 받음)
+//  · 결과(OK/NG)는 사람이 고르지 않고 기준값과 측정값을 비교해 자동 판정
+//  · 기록에는 테스트 당시의 기준값을 함께 저장 — 나중에 기준을 바꿔도 지난 기록은 그대로
+// ══════════════════════════════════════
+const MS_MISS = '미검출', MS_FAIL = '측정불가'; // 번호 / 치수에서 값이 안 나왔을 때
+// 기존 엑셀 양식의 항목 — 핀 번호는 품번마다 다르므로 비워 두고 직접 입력하게 한다
+const MS_TEMPLATE = [
+  ['Rear Pin NG 번호', 'num', ''], ['Front Pin NG 번호', 'num', ''], ['도통 NG Pin번호', 'num', ''],
+  ['내전압 Test', 'okng', 'NG'], ['Vision#1', 'num', ''], ['Vision#2', 'num', ''], ['양품', 'okng', 'OK'],
+  ['Master Block Vision#1', 'okng', 'OK'], ['Master Block Vision#2', 'okng', 'OK'],
+];
+// 기존 엑셀의 Sample Index 기본 목록
+const MS_INDEX_TEMPLATE = ['Rear 길이 NG', 'Front 길이 NG', '도통 불량', '내전압 불량', 'Vision#1', 'Vision#2', '양품', 'MASTER BLOCK'];
+let MASTER_SPECS = [];
+const _msChecks = new Map();   // 'YYYY-MM' → 기록 배열 (불러오는 중이면 null)
+let _msSpecSub = false, _msSub = 'test', _msSpecId = '', _msShift = '', _msVals = {}, _msSaving = false;
+let _msEditId = null, _msItems = [], _msIndex = [], _msRevs = [];
+
+// 주간·야간 시작 시각 — 마스터 등록 화면에서 바꾸며 모든 기기에 공용 (mc/settings/msShift). 마스터샘플 탭에만 적용
+const msHm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const msShiftTimes = () => ({ day: '08:00', night: '20:00', ...(SETTINGS.msShift || {}) });
+function msAutoShift(d = new Date()) {
+  const { day, night } = msShiftTimes(), t = msHm(d);
+  return t >= day && t < night ? 'day' : 'night';
+}
+// 고른 교대 기준 작업일 — 자정을 넘긴 야간은 전날, 주간 시작 전에 미리 하는 주간은 당일
+// (야간을 골랐을 때 주간 한가운데보다 이르면 어젯밤 야간, 늦으면 오늘 밤 야간으로 본다)
+function msWorkDate(shift, d = new Date()) {
+  const min = x => +x.slice(0, 2) * 60 + +x.slice(3), { day, night } = msShiftTimes();
+  const t = new Date(d);
+  if (shift === 'night' && min(msHm(t)) < (min(day) + min(night)) / 2) t.setDate(t.getDate() - 1);
+  return localDateStr(t);
+}
+// '3, 5' = '5/3' = '03번 5번' 으로 보고 비교
+const msNorm = v => String(v ?? '').normalize('NFKC').toUpperCase().split(/[\s,/·]+/)
+  .map(x => x.replace(/^#|번$/g, '').replace(/^0+(?=\d)/, '')).filter(Boolean).sort().join(',');
+// 치수: 숫자만 인정 ('10.02', '10.02mm') — 숫자가 아니면 NaN
+const msNumText = v => String(v ?? '').normalize('NFKC').trim().replace(/\s*mm$/i, '');
+const msNum = v => /^[+-]?(\d+\.?\d*|\.\d+)$/.test(msNumText(v)) ? Number(msNumText(v)) : NaN;
+const msRound = n => +n.toFixed(6); // 10 + 0.05 같은 소수 계산 오차 제거
+const msRange = it => ({ lo: msRound(msNum(it.expect) - msNum(it.tolM)), hi: msRound(msNum(it.expect) + msNum(it.tolP)) });
+const msExpText = it => it.type !== 'dim' ? it.expect
+  : `${it.expect} ${msNum(it.tolM) === msNum(it.tolP) ? `±${it.tolP}` : `+${it.tolP}/-${it.tolM}`}`;
+function msJudge(it, v) {
+  if (it.type === 'dim' && v !== MS_FAIL) {
+    const n = msNum(v), { lo, hi } = msRange(it);
+    return Number.isNaN(n) ? '' : msRound(n) >= lo && msRound(n) <= hi ? 'OK' : 'NG';
+  }
+  return !msNorm(v) ? '' : msNorm(v) === msNorm(it.expect) ? 'OK' : 'NG';
+}
+const msLabel = s => [s.partNo, s.sheet, s.partName].filter(Boolean).join(' · ');
+const msRevOf = s => s.revs?.length ? s.revs[s.revs.length - 1].rev : ''; // 현재 개정 = 마지막 줄
+const msResCls = r => r === 'OK' ? 'ms-ok' : r === 'NG' ? 'ms-ng' : '';
+const msSpecsSorted = () => [...MASTER_SPECS].sort((a, b) => msLabel(a).localeCompare(msLabel(b)));
+const msEmpty = t => `<div style="text-align:center;padding:40px 20px;color:var(--muted);font-size:15px">${t}</div>`;
+
+// 교대 시작 시각이 지나면 교대를 자동으로 바꾼다 — 화면을 켜 둔 기기가 지난 교대로 기록하지 않게 (입력 중이면 끝난 뒤)
+let _msShiftAuto = '';
+function msSyncShift() {
+  const a = msAutoShift();
+  if (a === _msShiftAuto || _msSaving || Object.values(_msVals).some(Boolean)) return;
+  _msShiftAuto = _msShift = a;
+}
+setInterval(() => {
+  if (_navCurrentPage !== 'master') return;
+  msSyncShift(); renderMasterShift(); renderMasterStatus();
+}, 60000);
+
+function initMasterPage() {
+  msSyncShift();
+  const m = document.getElementById('msHistMonth');
+  if (!m.value) m.value = msWorkDate(_msShift).slice(0, 7);
+  const conn = document.getElementById('msConnState');
+  if (!fbDB) conn.textContent = 'Firebase 미연결 — 마스터샘플 기능을 쓸 수 없습니다';
+  else if (!_msSpecSub) {
+    _msSpecSub = true;
+    conn.textContent = '불러오는 중…';
+    fbDB.ref(FB_REF + '/masterSpecs').on('value', snap => {
+      const before = JSON.stringify(MASTER_SPECS.find(s => s._key === _msSpecId));
+      MASTER_SPECS = Object.entries(snap.val() || {}).map(([k, v]) => ({ ...v, items: Object.values(v.items || {}), index: v.index && Object.values(v.index), revs: v.revs && Object.values(v.revs), _key: k }));
+      conn.textContent = '';
+      const cur = MASTER_SPECS.find(s => s._key === _msSpecId);
+      if (!cur) { _msSpecId = ''; _msVals = {}; }
+      renderMasterPart(); renderMasterStatus(); renderMasterSpecs(); renderMasterHist();
+      if (!cur || JSON.stringify(cur) !== before) renderMasterForm(); // 입력 중인 칸을 괜히 다시 그리지 않음
+    }, e => { _msSpecSub = false; conn.textContent = '기준을 불러오지 못했습니다: ' + (e.code || e.message); });
+  }
+  showMasterSub(_msSub);
+  renderMasterForm();
+}
+
+function showMasterSub(sub) {
+  _msSub = sub;
+  document.getElementById('msSubBtns').innerHTML = [['test', '테스트'], ['hist', '이력'], ['specs', '마스터 등록']].map(([k, l]) =>
+    `<button class="period-btn${k === sub ? ' active' : ''}" onclick="showMasterSub('${k}')">${l}</button>`).join('');
+  [['test', 'msTest'], ['hist', 'msHist'], ['specs', 'msSpecs']].forEach(([k, id]) => { document.getElementById(id).style.display = k === sub ? '' : 'none'; });
+  renderMasterShift(); renderMasterPart(); renderMasterStatus(); renderMasterHist(); renderMasterSpecs();
+}
+
+// 필요한 달의 기록만 실시간으로 받는다 (한 번 받은 달은 계속 유지)
+function msMonth(month) {
+  if (!fbDB || !/^\d{4}-\d{2}$/.test(month)) return [];
+  if (!_msChecks.has(month)) {
+    _msChecks.set(month, null);
+    fbDB.ref(`${FB_REF}/masterChecks/${month}`).on('value', snap => {
+      _msChecks.set(month, Object.entries(snap.val() || {}).map(([k, v]) => ({ ...v, items: Object.values(v.items || {}), _key: k, _month: month }))
+        .sort((a, b) => (b.at || '').localeCompare(a.at || '')));
+      renderMasterPart(); renderMasterStatus(); renderMasterHist();
+    }, e => {
+      _msChecks.delete(month);
+      document.getElementById('msConnState').textContent = '기록을 불러오지 못했습니다: ' + (e.code || e.message);
+    });
+  }
+  return _msChecks.get(month);
+}
+
+// ── 테스트 ──
+// 이번 교대의 가장 최근 테스트 (재테스트하면 마지막 결과가 현재 상태)
+function msLatest(specId) {
+  const date = msWorkDate(_msShift);
+  const rows = msMonth(date.slice(0, 7));
+  return rows && rows.find(r => r.specId === specId && r.date === date && r.shift === _msShift);
+}
+
+function renderMasterShift() {
+  document.getElementById('msShiftBtns').innerHTML = [['day', '주간'], ['night', '야간']].map(([k, l]) =>
+    `<button class="period-btn${k === _msShift ? ' active' : ''}" onclick="setMasterShift('${k}')">${l}</button>`).join('');
+}
+function setMasterShift(s) { _msShift = s; renderMasterShift(); renderMasterPart(); renderMasterStatus(); }
+
+function renderMasterPart() {
+  const specs = msSpecsSorted();
+  document.getElementById('msPart').innerHTML = `<option value="">품번을 선택하세요</option>` + specs.map(s =>
+    `<option value="${s._key}"${s._key === _msSpecId ? ' selected' : ''}>${escapeHtml(msLabel(s))}</option>`).join('');
+  const hp = document.getElementById('msHistPart'), cur = hp.value;
+  const seen = new Map(specs.map(s => [s._key, msLabel(s)]));
+  (_msChecks.get(document.getElementById('msHistMonth').value) || []).forEach(r => { if (!seen.has(r.specId)) seen.set(r.specId, msLabel(r) + ' (기준 삭제됨)'); });
+  hp.innerHTML = '<option value="">전체 품번</option>' + [...seen].map(([k, l]) => `<option value="${escapeHtml(k)}">${escapeHtml(l)}</option>`).join('');
+  hp.value = seen.has(cur) ? cur : '';
+}
+
+function renderMasterStatus() {
+  const el = document.getElementById('msStatus');
+  if (!MASTER_SPECS.length) { el.innerHTML = ''; return; }
+  const loading = msMonth(msWorkDate(_msShift).slice(0, 7)) === null;
+  const rows = msSpecsSorted().map(s => ({ s, r: msLatest(s._key) }));
+  const done = rows.filter(x => x.r).length;
+  el.innerHTML = `<div style="font-size:14px;color:var(--muted);margin-bottom:8px">${msWorkDate(_msShift)} ${shiftLabel(_msShift)} — ${loading ? '불러오는 중…' : `${rows.length}개 중 ${done}개 완료`}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${loading ? '' : rows.map(({ s, r }) =>
+      `<button class="btn btn-sm" onclick="selectMasterSpec('${s._key}')" style="font-size:14px;min-height:40px;color:var(--text)${s._key === _msSpecId ? ';border-color:var(--accent)' : ''}">
+        ${escapeHtml([s.partNo, s.sheet].filter(Boolean).join(' '))} <b class="${msResCls(r?.result)}">${r ? r.result : '미실시'}</b></button>`).join('')}</div>`;
+}
+
+function selectMasterSpec(id) {
+  if (id === _msSpecId) return;
+  if (_msSaving || (Object.values(_msVals).some(Boolean) && !confirm('입력 중인 측정값이 지워집니다. 품번을 바꿀까요?'))) { renderMasterPart(); return; }
+  _msSpecId = id; _msVals = {};
+  renderMasterPart(); renderMasterStatus(); renderMasterForm();
+}
+
+function msNameOptions() {
+  const names = new Set(LINES.flatMap(l => l.workers || []));
+  _msChecks.forEach(a => (a || []).forEach(r => { names.add(r.checker); names.add(r.quality); }));
+  return [...names].filter(Boolean).sort().map(n => `<option value="${escapeHtml(n)}">`).join('');
+}
+
+function renderMasterForm() {
+  const el = document.getElementById('msForm'), s = MASTER_SPECS.find(x => x._key === _msSpecId);
+  if (!s) {
+    el.innerHTML = MASTER_SPECS.length ? msEmpty('품번을 선택하면 테스트 항목이 나옵니다')
+      : fbDB ? msEmpty(`등록된 마스터가 없습니다<br><button class="btn btn-sm" onclick="showMasterSub('specs')" style="margin-top:12px;font-size:14px">마스터 등록하러 가기</button>`) : '';
+    return;
+  }
+  const keep = id => document.getElementById(id)?.value || ''; // 다시 그려도 적어 둔 이름·메모 유지
+  const [checker, quality, note] = ['msChecker', 'msQuality', 'msNote'].map(keep);
+  el.innerHTML = `<div class="form-card">
+      <div style="font-size:17px;font-weight:700;margin-bottom:12px">${escapeHtml(msLabel(s))}${msRevOf(s) ? ` <span style="font-size:14px;color:var(--muted)">Rev:${escapeHtml(msRevOf(s))}</span>` : ''}</div>
+      <div class="ms-item head"><span>마스터 샘플</span><span style="text-align:center">기준</span><span>측정값</span><span style="text-align:center">결과</span></div>
+      ${s.items.map((it, i) => `<div class="ms-item">
+          <div class="ms-name">${escapeHtml(it.name)}</div>
+          <div class="ms-exp">${escapeHtml(msExpText(it))}${it.type === 'dim' ? `<div class="ms-range">${msRange(it).lo} ~ ${msRange(it).hi} mm</div>` : ''}</div>
+          <div class="ms-in" id="msIn${i}">${msInputHtml(it, i)}</div>
+          <div class="ms-res" id="msRes${i}"></div>
+        </div>`).join('')}
+      <div id="msTotal" aria-live="polite" style="font-size:18px;font-weight:700;padding:14px 0"></div>
+      <div class="ms-grid">
+        <div class="field-wrap"><div class="field-label">점검자 (작업자)</div>
+          <input type="text" class="field-input" id="msChecker" list="msNames" autocomplete="off" placeholder="이름" value="${escapeHtml(checker)}"></div>
+        <div class="field-wrap"><div class="field-label">품질 담당</div>
+          <input type="text" class="field-input" id="msQuality" list="msNames" autocomplete="off" placeholder="이름" value="${escapeHtml(quality)}"></div>
+        <div class="field-wrap"><div class="field-label">메모 · NG 조치 내용</div>
+          <input type="text" class="field-input" id="msNote" autocomplete="off" placeholder="선택 입력" value="${escapeHtml(note)}"></div>
+      </div>
+      <datalist id="msNames">${msNameOptions()}</datalist>
+      <div id="msMsg" role="alert" style="font-size:14px;color:var(--danger);min-height:20px;margin:10px 0 6px"></div>
+      <button class="btn btn-save no-export" id="msSaveBtn" onclick="saveMasterCheck()"${_msSaving ? ' disabled' : ''}>테스트 결과 저장</button>
+    </div>`;
+  updateMasterResults();
+}
+
+function msInputHtml(it, i) {
+  const v = _msVals[it.id] || '';
+  const btn = (val, l) => `<button class="period-btn${v === val ? ' active' : ''}" onclick="setMasterVal(${i},'${val}',true)">${l}</button>`;
+  if (it.type === 'okng') return btn('OK', 'OK') + btn('NG', 'NG');
+  const dim = it.type === 'dim', none = dim ? MS_FAIL : MS_MISS;
+  return `<input type="text" class="field-input" autocomplete="off"${dim ? ' inputmode="decimal"' : ''} aria-label="${escapeHtml(it.name)} ${dim ? '측정 치수' : '측정 번호'}" placeholder="${dim ? '측정 치수 (mm)' : '검출된 번호'}" value="${v === none ? '' : escapeHtml(v)}" oninput="setMasterVal(${i},this.value)" style="flex:1.4;min-width:0">${btn(none, none)}`;
+}
+
+function setMasterVal(i, v, redraw) {
+  const it = MASTER_SPECS.find(x => x._key === _msSpecId)?.items[i];
+  if (!it || _msSaving) return;
+  _msVals[it.id] = v;
+  const box = document.getElementById('msIn' + i);
+  if (redraw) box.innerHTML = msInputHtml(it, i);
+  else box.querySelector('.period-btn')?.classList.remove('active'); // 번호를 적으면 '미검출' 해제
+  updateMasterResults();
+}
+
+function updateMasterResults() {
+  const s = MASTER_SPECS.find(x => x._key === _msSpecId);
+  if (!s) return;
+  const res = s.items.map(it => msJudge(it, _msVals[it.id]));
+  res.forEach((r, i) => { const e = document.getElementById('msRes' + i); e.textContent = r || '-'; e.className = 'ms-res ' + msResCls(r); });
+  const left = res.filter(r => !r).length, ng = res.filter(r => r === 'NG').length;
+  const t = document.getElementById('msTotal');
+  t.className = ng ? 'ms-ng' : left ? '' : 'ms-ok';
+  t.textContent = ng ? `종합 NG — 기준과 다른 항목 ${ng}개${left ? ` · 남은 항목 ${left}개` : ''}` : left ? `남은 항목 ${left}개` : '종합 OK — 모든 항목이 기준과 일치';
+}
+
+async function saveMasterCheck() {
+  const s = MASTER_SPECS.find(x => x._key === _msSpecId);
+  if (!s || !fbDB || _msSaving) return;
+  const msg = t => { const e = document.getElementById('msMsg'); if (e) e.textContent = t; };
+  const items = s.items.map(it => ({ name: it.name, type: it.type, expect: msExpText(it), ...(it.type === 'dim' ? msRange(it) : {}), actual: String(_msVals[it.id] || '').trim(), result: msJudge(it, _msVals[it.id]) }));
+  const blank = items.filter(i => !i.result).map(i => i.name);
+  const [checker, quality, note] = ['msChecker', 'msQuality', 'msNote'].map(id => document.getElementById(id).value.trim());
+  if (blank.length) return msg(`측정값을 입력하세요 (치수는 숫자만): ${blank.join(', ')}`);
+  if (!checker) return msg('점검자 이름을 입력하세요');
+  if (!quality) return msg('품질 담당 이름을 입력하세요');
+  const ng = items.filter(i => i.result === 'NG');
+  if (ng.length && !confirm(`기준과 다른 항목이 있어 종합 NG로 저장합니다.\n\n${ng.map(i => `${i.name}: 기준 ${i.expect} / 측정 ${i.actual}`).join('\n')}\n\n저장할까요?`)) return;
+
+  const now = new Date(), date = msWorkDate(_msShift, now);
+  const rec = {
+    specId: s._key, partNo: s.partNo, partName: s.partName || '', sheet: s.sheet || '', rev: msRevOf(s), date, shift: _msShift,
+    time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+    items, result: ng.length ? 'NG' : 'OK', checker, quality, note, at: now.toISOString(), device: deviceName(),
+  };
+  _msSaving = true;
+  document.getElementById('msSaveBtn').disabled = true;
+  msg('');
+  const slow = setTimeout(() => msg('아직 서버에 저장되지 않았습니다 — 인터넷 연결을 확인하고, 저장될 때까지 화면을 닫지 마세요'), 6000);
+  try {
+    await fbDB.ref(`${FB_REF}/masterChecks/${date.slice(0, 7)}`).push(rec);
+    _msVals = {};
+    ['msChecker', 'msQuality', 'msNote'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+    showToast(`${s.partNo} 마스터샘플 ${rec.result} 저장됨`);
+    _msSaving = false;
+    renderMasterForm();
+  } catch (e) {
+    _msSaving = false;
+    msg('저장 실패: ' + (e.code || e.message || e));
+    const b = document.getElementById('msSaveBtn');
+    if (b) b.disabled = false;
+  } finally { clearTimeout(slow); }
+}
+
+// ── 이력 ──
+function msHistRows() {
+  const val = id => document.getElementById(id).value;
+  const rows = msMonth(val('msHistMonth'));
+  const part = val('msHistPart'), result = val('msHistResult');
+  return rows && rows.filter(r => (!part || r.specId === part) && (!result || r.result === result));
+}
+
+function renderMasterHist() {
+  if (_msSub !== 'hist') return;
+  const el = document.getElementById('msHistList'), rows = msHistRows();
+  if (!rows) { el.innerHTML = msEmpty('불러오는 중…'); return; }
+  if (!rows.length) { el.innerHTML = msEmpty('조건에 맞는 테스트 기록이 없습니다'); return; }
+  const cells = (r, f) => r.items.map(f).join('');
+  el.innerHTML = rows.map(r => `<div class="form-card" style="padding:12px 14px;margin-bottom:10px;break-inside:avoid">
+      <div style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px;font-size:14px">
+        <b class="${msResCls(r.result)}" style="font-size:18px">${escapeHtml(r.result)}</b>
+        <b>${escapeHtml(r.date)} ${escapeHtml(shiftLabel(r.shift))} ${escapeHtml(r.time)}</b>
+        <span style="color:var(--accent);font-weight:700">${escapeHtml(msLabel(r))}</span>${r.rev ? `<span style="color:var(--muted)">Rev:${escapeHtml(r.rev)}</span>` : ''}
+        <span style="flex:1"></span>
+        <button class="btn btn-sm" onclick="deleteMasterCheck('${r._month}','${r._key}')" style="color:var(--danger)">삭제</button>
+      </div>
+      <div class="tbl-scroll"><table class="ms-tbl">
+        <tr><th>마스터 샘플</th>${cells(r, i => `<th>${escapeHtml(i.name)}</th>`)}</tr>
+        <tr><th>기준</th>${cells(r, i => `<td>${escapeHtml(i.expect)}</td>`)}</tr>
+        <tr><th>측정값</th>${cells(r, i => `<td>${escapeHtml(i.actual)}</td>`)}</tr>
+        <tr><th>결과</th>${cells(r, i => `<td class="${msResCls(i.result)}"><b>${escapeHtml(i.result)}</b></td>`)}</tr>
+      </table></div>
+      <div style="font-size:14px;color:var(--muted);margin-top:8px">점검자 <b style="color:var(--text)">${escapeHtml(r.checker)}</b> · 품질 담당 <b style="color:var(--text)">${escapeHtml(r.quality)}</b>${r.note ? ` · ${escapeHtml(r.note)}` : ''}</div>
+    </div>`).join('');
+}
+
+function masterCsvRows() {
+  // 마스터 등록 화면에서는 기준 · Sample Index · 개정 이력을 내보낸다
+  if (_msSub === 'specs') return [['품번', '시트·설비', '품명', '구분', '항목', '내용', '일자', '공정 담당'], ...msSpecsSorted().flatMap(s => {
+    const h = [s.partNo, s.sheet, s.partName];
+    return [...s.items.map(i => [...h, '기준', i.name, msExpText(i), '', '']),
+      ...(s.index || []).map(x => [...h, 'Sample Index', x.name, x.qty, '', '']),
+      ...(s.revs || []).map(r => [...h, '개정 이력', 'Rev:' + r.rev, r.note, r.date, r.by])];
+  })];
+  const head = ['날짜', '교대', '측정시간', '품번', '시트·설비', 'Rev', '품명', '마스터 샘플', '기준', '측정값', '결과', '종합판정', '점검자', '품질 담당', '메모'];
+  return [head, ...(msHistRows() || []).flatMap(r => r.items.map(i =>
+    [r.date, shiftLabel(r.shift), r.time, r.partNo, r.sheet, r.rev || '', r.partName, i.name, i.expect, i.actual, i.result, r.result, r.checker, r.quality, r.note]))];
+}
+
+function deleteMasterCheck(month, key) {
+  const r = (_msChecks.get(month) || []).find(x => x._key === key);
+  if (!r) return;
+  requireAdmin(() => {
+    if (!confirm(`테스트 기록을 삭제할까요?\n\n${r.date} ${shiftLabel(r.shift)} ${r.time}\n${msLabel(r)} — ${r.result}\n\n삭제하면 되돌릴 수 없습니다.`)) return;
+    fbDB.ref(`${FB_REF}/masterChecks/${month}/${key}`).remove()
+      .then(() => { audit('마스터샘플 기록 삭제', `${r.date} ${shiftLabel(r.shift)} ${r.partNo}`, `${r.result} · 점검자 ${r.checker}`); showToast('삭제했습니다'); })
+      .catch(e => showToast('삭제 실패: ' + (e.code || e.message)));
+  });
+}
+
+// ── 마스터 등록 ──
+function openMasterShift() {
+  if (!fbDB) { showToast('Firebase 미연결 — 변경할 수 없습니다'); return; }
+  requireAdminPinAlways(() => {
+    const t = msShiftTimes();
+    document.getElementById('msDayStart').value = t.day;
+    document.getElementById('msNightStart').value = t.night;
+    document.getElementById('msShiftMsg').textContent = '';
+    document.getElementById('msShiftBtn').disabled = false;
+    document.getElementById('masterShiftModal').style.display = 'flex';
+    navPushModal('masterShiftModal');
+  }, '교대 시간 변경');
+}
+function closeMasterShift() {
+  navCloseModal();
+  document.getElementById('masterShiftModal').style.display = 'none';
+}
+async function saveMasterShift() {
+  const msg = t => { document.getElementById('msShiftMsg').textContent = t; };
+  const day = document.getElementById('msDayStart').value, night = document.getElementById('msNightStart').value;
+  if (!day || !night) return msg('시작 시각을 모두 입력하세요');
+  if (day >= night) return msg('야간 시작은 주간 시작보다 늦어야 합니다');
+  const old = msShiftTimes(), btn = document.getElementById('msShiftBtn');
+  btn.disabled = true;
+  msg('');
+  const slow = setTimeout(() => msg('아직 서버에 저장되지 않았습니다 — 인터넷 연결을 확인하세요'), 6000);
+  try {
+    await fbDB.ref(FB_REF + '/settings').update({ msShift: { day, night } });
+    SETTINGS = { ...SETTINGS, msShift: { day, night } };
+    audit('마스터샘플 교대 시간 변경', '주간 · 야간', `${old.day} · ${old.night} → ${day} · ${night}`);
+    showToast('교대 시간 저장됨');
+    onMasterSettings();
+    if (document.getElementById('masterShiftModal').style.display === 'flex') closeMasterShift();
+  } catch (e) {
+    msg('저장 실패: ' + (e.code || e.message || e));
+    btn.disabled = false;
+  } finally { clearTimeout(slow); }
+}
+// 이 기기나 다른 기기에서 교대 시간을 바꾸면 바로 반영
+function onMasterSettings() {
+  if (_navCurrentPage !== 'master') return;
+  msSyncShift(); renderMasterShift(); renderMasterStatus(); renderMasterSpecs();
+}
+
+function msDocsHtml(s) {
+  const revs = s.revs || [], index = s.index || [];
+  if (!revs.length && !index.length) return '<div style="font-size:14px;color:var(--warn);margin-top:8px">개정 이력 · Sample Index 미등록 — 수정에서 입력하세요</div>';
+  return `<details data-id="${s._key}" style="margin-top:8px"><summary style="cursor:pointer;font-size:14px;color:var(--muted);padding:6px 0">개정 이력 ${revs.length}건 · Sample Index ${index.length}종</summary>
+    <div class="ms-docs">
+      <div class="tbl-scroll"><table class="ms-tbl"><tr><th colspan="4">개정 이력</th></tr>
+        <tr><th>개정</th><th>개정 일자</th><th>개정 내용</th><th>공정 담당</th></tr>
+        ${revs.map(r => `<tr><td>Rev:${escapeHtml(r.rev)}</td><td>${escapeHtml(r.date)}</td><td class="ms-note">${escapeHtml(r.note)}</td><td>${escapeHtml(r.by)}</td></tr>`).join('')}</table></div>
+      <div><table class="ms-tbl"><tr><th colspan="2">Sample Index</th></tr><tr><th>PROCESS</th><th>수량</th></tr>
+        ${index.map(x => `<tr><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.qty)}</td></tr>`).join('')}</table></div>
+    </div></details>`;
+}
+
+function renderMasterSpecs() {
+  if (_msSub !== 'specs') return;
+  const st = msShiftTimes();
+  document.getElementById('msShiftInfo').innerHTML = `주간 <b>${escapeHtml(st.day)} ~ ${escapeHtml(st.night)}</b> · 야간 <b>${escapeHtml(st.night)} ~ ${escapeHtml(st.day)}</b>`;
+  const open = new Set([...document.querySelectorAll('#msSpecList details[open]')].map(d => d.dataset.id)); // 다시 그려도 펼친 상태 유지
+  document.getElementById('msSpecList').innerHTML = msSpecsSorted().map(s => `<div class="form-card" style="padding:12px 14px;margin-bottom:10px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <b style="flex:1;font-size:16px">${escapeHtml(msLabel(s))}${msRevOf(s) ? ` <span style="font-size:14px;color:var(--muted)">Rev:${escapeHtml(msRevOf(s))}</span>` : ''}</b>
+        <button class="btn btn-sm" onclick="openMasterSpec('${s._key}')" style="font-size:14px;color:var(--accent)">수정</button>
+        <button class="btn btn-sm" onclick="deleteMasterSpec('${s._key}')" style="font-size:14px;color:var(--danger)">삭제</button>
+      </div>
+      <div class="tbl-scroll"><table class="ms-tbl">
+        <tr><th>마스터 샘플</th>${s.items.map(i => `<th>${escapeHtml(i.name)}</th>`).join('')}</tr>
+        <tr><th>기준</th>${s.items.map(i => `<td><b>${escapeHtml(msExpText(i))}</b>${i.type === 'dim' ? ' mm' : ''}</td>`).join('')}</tr>
+      </table></div>
+      ${msDocsHtml(s)}
+    </div>`).join('') || msEmpty('아직 등록된 마스터가 없습니다');
+  document.querySelectorAll('#msSpecList details').forEach(d => { d.open = open.has(d.dataset.id); });
+}
+
+const msNewItem = (name = '', type = 'num', expect = '') => ({ id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name, type, expect });
+
+const MS_PIN_FOR = '마스터 등록·수정·삭제';
+function openMasterSpec(id) {
+  if (!fbDB) { showToast('Firebase 미연결 — 등록할 수 없습니다'); return; }
+  requireAdminPinAlways(() => showMasterSpecModal(id), MS_PIN_FOR);
+}
+
+function showMasterSpecModal(id) {
+  const s = MASTER_SPECS.find(x => x._key === id);
+  _msEditId = s ? id : null;
+  _msItems = s ? s.items.map(i => ({ ...i })) : MS_TEMPLATE.map(t => msNewItem(...t));
+  _msIndex = s?.index ? s.index.map(x => ({ ...x })) : MS_INDEX_TEMPLATE.map(name => ({ name, qty: 1 }));
+  _msRevs = s?.revs ? s.revs.map(r => ({ ...r })) : [{ rev: 'A', date: s?.at ? localDateStr(new Date(s.at)) : todayDateStr(), note: '최초 작성', by: '' }];
+  renderMasterIndex(); renderMasterRevs();
+  document.getElementById('msSpecTitle').textContent = s ? '마스터 수정' : '마스터 등록';
+  document.getElementById('msSpecPart').value = s ? s.partNo : '';
+  hideMasterPartSuggest();
+  updateMasterPartInfo();
+  document.getElementById('msSpecSheet').value = s?.sheet || '';
+  document.getElementById('msCopyWrap').style.display = !s && MASTER_SPECS.length ? '' : 'none';
+  document.getElementById('msSpecCopy').innerHTML = '<option value="">복사하지 않음 (기본 양식)</option>' + msSpecsSorted().map(x => `<option value="${x._key}">${escapeHtml(msLabel(x))}</option>`).join('');
+  document.getElementById('msSpecMsg').textContent = '';
+  document.getElementById('msSpecBtn').disabled = false;
+  renderMasterItems();
+  document.getElementById('masterSpecModal').style.display = 'flex';
+  navPushModal('masterSpecModal');
+}
+
+// 품번 칸 — 직접 입력하거나 등록 품번 목록에서 고른다
+let _msSugIdx = -1;
+const msFindProduct = no => PRODUCTS.find(p => procKey(p.no) === procKey(no));
+function renderMasterPartSuggest(all) { // all: 칸을 처음 눌렀을 때는 입력값과 관계없이 전체 목록
+  updateMasterPartInfo();
+  const dd = document.getElementById('msSpecPartDrop'), v = document.getElementById('msSpecPart').value;
+  const q = all && msFindProduct(v) ? '' : v.trim().toLowerCase();
+  const list = PRODUCTS.filter(p => !q || `${p.no} ${p.name || ''}`.toLowerCase().includes(q));
+  _msSugIdx = -1;
+  if (!list.length) { hideMasterPartSuggest(); return; }
+  dd.innerHTML = list.map(p => `<div class="ms-sug" data-no="${escapeHtml(p.no)}" onmousedown="event.preventDefault()" onclick="pickMasterPart(this.dataset.no)"
+      style="padding:11px 12px;cursor:pointer;border-bottom:1px solid var(--border)">
+      <div style="font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:600">${escapeHtml(p.no)}</div>
+      <div style="font-size:13px;color:var(--muted)">${escapeHtml(p.name || '')}</div></div>`).join('');
+  dd.style.display = 'block';
+}
+function hideMasterPartSuggest() {
+  document.getElementById('msSpecPartDrop').style.display = 'none';
+  _msSugIdx = -1;
+}
+function pickMasterPart(no) {
+  document.getElementById('msSpecPart').value = no;
+  hideMasterPartSuggest();
+  updateMasterPartInfo();
+}
+function updateMasterPartInfo() {
+  const v = document.getElementById('msSpecPart').value.trim(), p = msFindProduct(v), el = document.getElementById('msSpecPartInfo');
+  el.textContent = !v ? '' : p ? `품명: ${p.name || '-'}` : '품번관리에 없는 품번 — 입력한 그대로 등록됩니다';
+  el.style.color = v && !p ? 'var(--warn)' : 'var(--muted)';
+}
+function onMasterPartKey(e) {
+  const dd = document.getElementById('msSpecPartDrop');
+  if (dd.style.display === 'none' || e.isComposing) return;
+  const items = [...dd.querySelectorAll('.ms-sug')];
+  if (e.key === 'Escape') { e.preventDefault(); hideMasterPartSuggest(); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    _msSugIdx = e.key === 'ArrowDown' ? (_msSugIdx + 1) % items.length : (_msSugIdx <= 0 ? items.length : _msSugIdx) - 1;
+    items.forEach((el, i) => { el.style.background = i === _msSugIdx ? 'var(--bg3)' : ''; });
+    items[_msSugIdx].scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter' && _msSugIdx >= 0) { e.preventDefault(); pickMasterPart(items[_msSugIdx].dataset.no); }
+}
+
+function closeMasterSpec() {
+  navCloseModal();
+  document.getElementById('masterSpecModal').style.display = 'none';
+}
+
+function copyMasterSpec(id) {
+  const s = MASTER_SPECS.find(x => x._key === id);
+  _msItems = s ? s.items.map(i => ({ ...i, id: msNewItem().id })) : MS_TEMPLATE.map(t => msNewItem(...t));
+  _msIndex = s?.index ? s.index.map(x => ({ ...x })) : MS_INDEX_TEMPLATE.map(name => ({ name, qty: 1 }));
+  renderMasterItems(); renderMasterIndex(); // 개정 이력은 문서마다 다르므로 복사하지 않음
+}
+
+function renderMasterItems() {
+  document.getElementById('msItemRows').innerHTML = _msItems.map((it, i) => `<div class="ms-row">
+      <input type="text" class="field-input" autocomplete="off" aria-label="마스터 샘플 이름" placeholder="마스터 샘플 이름" value="${escapeHtml(it.name)}" oninput="_msItems[${i}].name=this.value">
+      <select class="field-input" aria-label="측정 방식" onchange="setMasterItemType(${i},this.value)">
+        <option value="num"${it.type === 'num' ? ' selected' : ''}>번호</option><option value="okng"${it.type === 'okng' ? ' selected' : ''}>OK / NG</option><option value="dim"${it.type === 'dim' ? ' selected' : ''}>치수</option></select>
+      ${it.type === 'okng'
+        ? `<select class="field-input" aria-label="기준값" onchange="_msItems[${i}].expect=this.value"><option${it.expect === 'NG' ? ' selected' : ''}>NG</option><option${it.expect === 'OK' ? ' selected' : ''}>OK</option></select>`
+        : `<input type="text" class="field-input" autocomplete="off" aria-label="${it.type === 'dim' ? '기준 치수' : '기준 번호'}" placeholder="${it.type === 'dim' ? '기준 치수' : '기준 번호'}" value="${escapeHtml(it.expect)}" oninput="_msItems[${i}].expect=this.value;updateMasterRange(${i})">`}
+      <button class="btn btn-sm" onclick="moveMasterItem(${i})" aria-label="위로" title="위로"${i ? '' : ' disabled style="opacity:.35"'}>▲</button>
+      <button class="btn btn-sm" onclick="_msItems.splice(${i},1);renderMasterItems()" aria-label="종류 삭제" title="삭제" style="color:var(--danger)">✕</button>
+      ${it.type === 'dim' ? `<div class="ms-tol">
+        <label>공차 − <input type="text" class="field-input" inputmode="decimal" autocomplete="off" placeholder="0.05" value="${escapeHtml(it.tolM || '')}" oninput="_msItems[${i}].tolM=this.value;updateMasterRange(${i})"></label>
+        <label>공차 + <input type="text" class="field-input" inputmode="decimal" autocomplete="off" placeholder="0.05" value="${escapeHtml(it.tolP || '')}" oninput="_msItems[${i}].tolP=this.value;updateMasterRange(${i})"></label>
+        <span id="msRange${i}"></span></div>` : ''}
+    </div>`).join('');
+  _msItems.forEach((it, i) => updateMasterRange(i));
+}
+function updateMasterRange(i) {
+  const el = document.getElementById('msRange' + i);
+  if (!el) return;
+  const { lo, hi } = msRange(_msItems[i]);
+  el.textContent = Number.isNaN(lo) || Number.isNaN(hi) ? '' : `합격 ${lo} ~ ${hi} mm`;
+}
+function addMasterItem() {
+  _msItems.push(msNewItem());
+  renderMasterItems();
+  document.querySelector('#msItemRows .ms-row:last-child input')?.focus();
+}
+function moveMasterItem(i) {
+  if (i > 0) [_msItems[i - 1], _msItems[i]] = [_msItems[i], _msItems[i - 1]];
+  renderMasterItems();
+}
+function setMasterItemType(i, t) {
+  _msItems[i].type = t;
+  _msItems[i].expect = t === 'okng' ? 'NG' : '';
+  _msItems[i].tolM = _msItems[i].tolP = '';
+  renderMasterItems();
+}
+
+// ── Sample Index · 개정 이력 입력 ──
+function renderMasterIndex() {
+  document.getElementById('msIndexRows').innerHTML = _msIndex.map((x, i) => `<div class="ms-idx">
+      <input type="text" class="field-input" autocomplete="off" aria-label="샘플 이름" placeholder="샘플 이름" value="${escapeHtml(x.name)}" oninput="_msIndex[${i}].name=this.value">
+      <input type="number" class="field-input" min="0" step="1" inputmode="numeric" aria-label="수량" placeholder="수량" value="${escapeHtml(x.qty)}" oninput="_msIndex[${i}].qty=this.value">
+      <button class="btn btn-sm" onclick="_msIndex.splice(${i},1);renderMasterIndex()" aria-label="샘플 삭제" title="삭제" style="color:var(--danger)">✕</button>
+    </div>`).join('');
+}
+function addMasterIndex() {
+  _msIndex.push({ name: '', qty: 1 });
+  renderMasterIndex();
+  document.querySelector('#msIndexRows .ms-idx:last-child input')?.focus();
+}
+function renderMasterRevs() {
+  const inp = (i, k, label, type = 'text', cls = '') => `<input type="${type}" class="field-input ${cls}" autocomplete="off" aria-label="${label}" placeholder="${label}" value="${escapeHtml(_msRevs[i][k])}" oninput="_msRevs[${i}].${k}=this.value">`;
+  document.getElementById('msRevRows').innerHTML = _msRevs.map((r, i) => `<div class="ms-rev">
+      ${inp(i, 'rev', 'Rev')}${inp(i, 'date', '개정 일자', 'date')}${inp(i, 'note', '개정 내용', 'text', 'ms-rnote')}${inp(i, 'by', '공정 담당')}
+      <button class="btn btn-sm" onclick="_msRevs.splice(${i},1);renderMasterRevs()" aria-label="개정 삭제" title="삭제" style="color:var(--danger)">✕</button>
+    </div>`).join('');
+}
+// 다음 개정 번호: A→B, Z→AA, 3→4, 03→04
+function msNextRev(rev) {
+  const v = String(rev || '').trim().toUpperCase();
+  if (!v) return 'A';
+  if (/^\d+$/.test(v)) return String(+v + 1).padStart(v.length, '0');
+  if (!/^[A-Z]+$/.test(v)) return '';
+  const m = v.match(/^(.*?)(Z*)$/), a = 'A'.repeat(m[2].length);
+  return m[1] ? m[1].slice(0, -1) + String.fromCharCode(m[1].charCodeAt(m[1].length - 1) + 1) + a : 'A' + a;
+}
+function addMasterRev() {
+  _msRevs.push({ rev: msNextRev(_msRevs[_msRevs.length - 1]?.rev), date: todayDateStr(), note: '', by: '' });
+  renderMasterRevs();
+  document.querySelector('#msRevRows .ms-rev:last-child .ms-rnote')?.focus();
+}
+
+async function saveMasterSpec() {
+  const msg = t => { document.getElementById('msSpecMsg').textContent = t; };
+  const typed = document.getElementById('msSpecPart').value.trim();
+  const product = msFindProduct(typed);
+  const partNo = product ? product.no : typed; // 대소문자만 다르게 적어도 등록된 품번으로 맞춤
+  const sheet = document.getElementById('msSpecSheet').value.trim();
+  const items = _msItems.map(i => ({ id: i.id, name: i.name.trim(), type: i.type, expect: i.type === 'dim' ? msNumText(i.expect) : i.expect.trim(),
+    ...(i.type === 'dim' ? { tolM: msNumText(i.tolM), tolP: msNumText(i.tolP) } : {}) }));
+  if (!partNo) return msg('품번을 입력하세요');
+  if (!items.length) return msg('마스터 샘플을 하나 이상 추가하세요');
+  if (items.some(i => !i.name)) return msg('마스터 샘플 이름이 빈 줄이 있습니다');
+  const blank = items.filter(i => !msNorm(i.expect)).map(i => i.name);
+  if (blank.length) return msg(`기준값을 입력하세요: ${blank.join(', ')} (쓰지 않는 종류는 ✕로 지우세요)`);
+  const badDim = items.filter(i => i.type === 'dim' && !(Number.isFinite(msNum(i.expect)) && msNum(i.tolM) >= 0 && msNum(i.tolP) >= 0)).map(i => i.name);
+  if (badDim.length) return msg(`기준 치수와 공차 −/+ 를 숫자로 입력하세요: ${badDim.join(', ')} (공차가 한쪽뿐이면 다른 쪽은 0)`);
+  if (new Set(items.map(i => i.name)).size !== items.length) return msg('같은 이름의 마스터 샘플이 있습니다');
+  if (MASTER_SPECS.some(s => s._key !== _msEditId && procKey(s.partNo) === procKey(partNo) && (s.sheet || '') === sheet))
+    return msg('이미 등록된 품번입니다 — 목록에서 수정하거나 시트 번호를 다르게 입력하세요');
+  const old = MASTER_SPECS.find(s => s._key === _msEditId);
+  const index = _msIndex.map(x => ({ name: x.name.trim(), qty: String(x.qty).trim() }));
+  if (index.some(x => !x.name || !/^\d+$/.test(x.qty))) return msg('Sample Index의 이름과 수량(0 이상 정수)을 입력하세요 (쓰지 않는 줄은 ✕로 지우세요)');
+  index.forEach(x => { x.qty = +x.qty; });
+  const revs = _msRevs.map(r => ({ rev: r.rev.trim().replace(/^rev\s*[.:]?\s*/i, '').toUpperCase(), date: r.date, note: r.note.trim(), by: r.by.trim() }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!revs.length) return msg('개정 이력을 한 줄 이상 입력하세요');
+  if (revs.some(r => !r.rev || !r.date || !r.note || !r.by)) return msg('개정 이력의 Rev · 일자 · 내용 · 공정 담당을 모두 입력하세요');
+  if (new Set(revs.map(r => r.rev)).size !== revs.length) return msg('같은 개정 번호(Rev)가 있습니다');
+  // 기준이나 수량을 바꾸고 개정 이력을 안 적었으면 한 번 더 확인
+  const sig = (p, sh, its, ix) => JSON.stringify([p, sh || '', its.map(i => [i.name, i.type, msExpText(i)]), ix.map(x => [x.name, +x.qty])]);
+  if (old?.revs && old.revs.length >= revs.length && sig(old.partNo, old.sheet, old.items, old.index || []) !== sig(partNo, sheet, items, index)
+    && !confirm('내용이 바뀌었는데 개정 이력이 추가되지 않았습니다.\n\n개정 없이 저장할까요?\n(취소를 누르고 \'+ 개정 추가\'로 적을 수 있습니다)')) return;
+  const spec = { index, revs, partNo, partName: product?.name || (old?.partNo === partNo ? old.partName : '') || '', sheet, items, at: new Date().toISOString(), device: deviceName() };
+  const btn = document.getElementById('msSpecBtn');
+  btn.disabled = true;
+  msg('');
+  const slow = setTimeout(() => msg('아직 서버에 저장되지 않았습니다 — 인터넷 연결을 확인하세요'), 6000);
+  try {
+    const root = fbDB.ref(FB_REF + '/masterSpecs');
+    await (_msEditId ? root.child(_msEditId).set(spec) : root.push(spec));
+    const text = a => a.map(i => `${i.name}=${msExpText(i)}`).join(', ');
+    audit(old ? '마스터 기준 수정' : '마스터 기준 등록', [partNo, sheet].filter(Boolean).join(' '), `Rev:${msRevOf({ revs })} · ` + (old ? text(old.items) + ' → ' : '') + text(items));
+    showToast(`${partNo} 마스터 저장됨`);
+    if (document.getElementById('masterSpecModal').style.display === 'flex') closeMasterSpec();
+  } catch (e) {
+    msg('저장 실패: ' + (e.code || e.message || e));
+    btn.disabled = false;
+  } finally { clearTimeout(slow); }
+}
+
+function deleteMasterSpec(id) {
+  const s = MASTER_SPECS.find(x => x._key === id);
+  if (!s) return;
+  requireAdminPinAlways(() => {
+    if (!confirm(`마스터 기준을 삭제할까요?\n\n${msLabel(s)}\n\n지난 테스트 기록은 이력에 그대로 남습니다.`)) return;
+    fbDB.ref(`${FB_REF}/masterSpecs/${id}`).remove()
+      .then(() => { audit('마스터 기준 삭제', [s.partNo, s.sheet].filter(Boolean).join(' '), s.items.map(i => `${i.name}=${msExpText(i)}`).join(', ')); showToast('삭제했습니다'); })
+      .catch(e => showToast('삭제 실패: ' + (e.code || e.message)));
+  }, MS_PIN_FOR);
+}
+
 async function openWiApp() {
   const url = await resolveWiUrl();
   if (url) window.open(url, '_blank'); else showToast('서버에 wi 폴더가 없습니다 — GitHub에 올렸는지 확인하세요');
@@ -8990,11 +9781,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ══ 업데이트 내용 ══
 // 배너에는 오늘(UPDATE_DATE) 바꾼 내용만 표시 — 날짜가 바뀌면 목록을 통째로 새로 쓴다 (전날 항목은 지움)
-const UPDATE_DATE = '2026-12-29';
+const UPDATE_DATE = '2026-12-31';
 const UPDATE_NOTES = [
-  '공정문서 탭 글자 크기 키움 — 품번 · 품명 · 문서 정보 · 버튼이 더 크게 보이도록',
-  '업데이트 자동 적용 — 새 버전 알림이 뜨고 10초 뒤 저절로 업데이트 (입력 중 · 팝업이 열려 있으면 끝난 뒤 적용, \'나중에\'는 30분 미룸)',
-  '켜 둔 기기도 10분마다 새 버전을 확인',
+  '마스터샘플 탭 추가 (일상점검 앞) — 품번별로 마스터 샘플 종류와 기준값을 등록하고 테스트하면 OK · NG를 자동 판정',
+  '마스터샘플 이력 — 점검자 · 품질 담당 이름과 함께 저장되고, 달 · 품번별로 조회 · 엑셀(CSV) · PDF 다운로드',
+  '마스터 등록 — 품번을 직접 입력하거나 검색해서 고를 수 있게 변경',
+  '마스터 기준값에 치수 추가 (기준 치수 ± 공차) · 주간 야간 교대 시간 설정 추가',
+  '마스터 등록에 품번별 개정 이력 · Sample Index(보유 수량) 추가 — 테스트 기록에도 당시 Rev 표시',
+  '마스터 등록 · 수정 · 삭제와 교대 시간 변경은 할 때마다 관리자 PIN 확인',
 ];
 
 // ══ Service Worker 등록 ══
@@ -9066,6 +9860,8 @@ function updateBusy() {
   if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable)) return true;
   // 실적입력 화면에 저장 안 한 내용이 있으면 기다림
   if (_navCurrentPage === 'input' && (document.getElementById('inputProduct')?.value.trim() || +document.getElementById('inputQty')?.value)) return true;
+  // 마스터샘플 측정값을 입력하는 중이거나 저장 중이면 기다림
+  if (_msSaving || Object.values(_msVals).some(Boolean)) return true;
   return false;
 }
 

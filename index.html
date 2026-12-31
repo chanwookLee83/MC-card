@@ -507,7 +507,9 @@ optgroup{color:var(--muted);font-style:normal}
 .ms-ng{color:var(--danger)!important}
 .ms-in{display:flex;gap:6px}
 .ms-in .period-btn{border:1px solid var(--border);background:var(--bg2);min-height:44px;font-size:15px}
-.ms-in .period-btn.active{background:var(--accent)}
+#page-master .period-btn.active{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 2px 10px rgba(99,72,235,.35)}
+.ms-in .period-btn.active{border-color:transparent}
+.ms-pending{background:#ffc2dc;color:#8a0f45;border-color:#f472b0}
 .ms-tbl{border-collapse:collapse;width:100%;font-size:14px}
 .ms-tbl th,.ms-tbl td{border:1px solid var(--border);padding:6px 10px;text-align:center;white-space:nowrap}
 .ms-tbl th{background:var(--bg3);font-weight:600}
@@ -1229,6 +1231,9 @@ optgroup{color:var(--muted);font-style:normal}
       <select class="field-input" id="msHistResult" aria-label="판정 필터" onchange="renderMasterHist()">
         <option value="">전체 판정</option><option value="OK">OK만</option><option value="NG">NG만</option>
       </select>
+      <select class="field-input" id="msHistQ" aria-label="품질 확인 필터" onchange="renderMasterHist()">
+        <option value="">품질 확인 전체</option><option value="wait">확인 대기만</option><option value="done">확인 완료만</option>
+      </select>
     </div>
     <div id="msHistList"></div>
   </div>
@@ -1245,6 +1250,29 @@ optgroup{color:var(--muted);font-style:normal}
 </div>
 
 </main>
+
+<!-- 마스터샘플 품질 확인 팝업 -->
+<div class="modal-overlay" id="masterConfirmModal" style="display:none;align-items:flex-start;overflow-y:auto">
+  <div class="modal-box" style="border:1px solid var(--warn);margin:auto;max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--warn)">품질 확인</div>
+      <button class="modal-close" onclick="closeMasterConfirm()" aria-label="닫기">✕</button>
+    </div>
+    <div id="msConfirmInfo" style="font-size:14px;line-height:1.7;margin-bottom:14px"></div>
+    <div class="ms-grid">
+      <div class="field-wrap"><div class="field-label">품질 담당</div>
+        <input type="text" class="field-input" id="msConfirmName" list="msConfirmNames" autocomplete="off" placeholder="이름"></div>
+      <div class="field-wrap"><div class="field-label">확인 의견 (선택)</div>
+        <input type="text" class="field-input" id="msConfirmNote" autocomplete="off" placeholder="선택 입력"></div>
+    </div>
+    <datalist id="msConfirmNames"></datalist>
+    <div id="msConfirmMsg" role="alert" style="font-size:14px;color:var(--danger);min-height:20px;margin-top:8px"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-save" id="msConfirmBtn" onclick="saveMasterConfirm()" style="flex:1;padding:12px">확인 완료</button>
+      <button class="btn btn-sm" onclick="closeMasterConfirm()" style="flex:0.4;border-radius:10px;justify-content:center">취소</button>
+    </div>
+  </div>
+</div>
 
 <!-- 마스터샘플 교대 시간 팝업 -->
 <div class="modal-overlay" id="masterShiftModal" style="display:none">
@@ -7656,7 +7684,7 @@ function scheduleLineStatusReset() {
 // ══════════════════════════════════════
 let _navIgnorePop = false;     // 코드에서 직접 history.back()을 호출했을 때 popstate 중복 처리 방지
 let _navCurrentPage = 'lines'; // 현재 활성 탭 (popstate 복원용)
-const ALL_MODAL_IDS = ['masterShiftModal','masterSpecModal','procUploadModal','productModal','codeModal','recordEditModal','lineModal','deleteModal','timeWarnModal','workerLogModal','pinModal','auditModal','backupModal','lotCameraModal','downtimeLineModal'];
+const ALL_MODAL_IDS = ['masterConfirmModal','masterShiftModal','masterSpecModal','procUploadModal','productModal','codeModal','recordEditModal','lineModal','deleteModal','timeWarnModal','workerLogModal','pinModal','auditModal','backupModal','lotCameraModal','downtimeLineModal'];
 
 function navGetOpenModalId() {
   for (const id of ALL_MODAL_IDS) {
@@ -9087,7 +9115,23 @@ function renderMasterStatus() {
   el.innerHTML = `<div style="font-size:14px;color:var(--muted);margin-bottom:8px">${msWorkDate(_msShift)} ${shiftLabel(_msShift)} — ${loading ? '불러오는 중…' : `${rows.length}개 중 ${done}개 완료`}</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px">${loading ? '' : rows.map(({ s, r }) =>
       `<button class="btn btn-sm" onclick="selectMasterSpec('${s._key}')" style="font-size:14px;min-height:40px;color:var(--text)${s._key === _msSpecId ? ';border-color:var(--accent)' : ''}">
-        ${escapeHtml([s.partNo, s.sheet].filter(Boolean).join(' '))} <b class="${msResCls(r?.result)}">${r ? r.result : '미실시'}</b></button>`).join('')}</div>`;
+        ${escapeHtml([s.partNo, s.sheet].filter(Boolean).join(' '))} <b class="${msResCls(r?.result)}">${r ? r.result : '미실시'}</b></button>`).join('')}</div>${msPendingHtml()}`;
+}
+
+// 품질 확인을 기다리는 기록 — 이번 달과 지난달
+function msPendingHtml() {
+  const cur = msWorkDate(_msShift).slice(0, 7), [y, m] = cur.split('-').map(Number);
+  const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  return [cur, prev].map(mon => {
+    const n = (msMonth(mon) || []).filter(r => !r.quality).length;
+    return n ? `<button class="btn btn-sm ms-pending no-export" onclick="showMasterPending('${mon}')" style="font-size:14px;min-height:40px;margin:10px 6px 0 0">품질 확인 대기 ${n}건${mon === prev ? ' (지난달)' : ''} 보기</button>` : '';
+  }).join('');
+}
+function showMasterPending(month) {
+  document.getElementById('msHistMonth').value = month;
+  ['msHistPart', 'msHistResult'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('msHistQ').value = 'wait';
+  showMasterSub('hist');
 }
 
 function selectMasterSpec(id) {
@@ -9097,9 +9141,9 @@ function selectMasterSpec(id) {
   renderMasterPart(); renderMasterStatus(); renderMasterForm();
 }
 
-function msNameOptions() {
-  const names = new Set(LINES.flatMap(l => l.workers || []));
-  _msChecks.forEach(a => (a || []).forEach(r => { names.add(r.checker); names.add(r.quality); }));
+function msNameOptions(quality) { // quality: 품질 담당 이름만
+  const names = new Set(quality ? [] : LINES.flatMap(l => l.workers || []));
+  _msChecks.forEach(a => (a || []).forEach(r => names.add(quality ? r.quality : r.checker)));
   return [...names].filter(Boolean).sort().map(n => `<option value="${escapeHtml(n)}">`).join('');
 }
 
@@ -9111,7 +9155,7 @@ function renderMasterForm() {
     return;
   }
   const keep = id => document.getElementById(id)?.value || ''; // 다시 그려도 적어 둔 이름·메모 유지
-  const [checker, quality, note] = ['msChecker', 'msQuality', 'msNote'].map(keep);
+  const [checker, note] = ['msChecker', 'msNote'].map(keep);
   el.innerHTML = `<div class="form-card">
       <div style="font-size:17px;font-weight:700;margin-bottom:12px">${escapeHtml(msLabel(s))}${msRevOf(s) ? ` <span style="font-size:14px;color:var(--muted)">Rev:${escapeHtml(msRevOf(s))}</span>` : ''}</div>
       <div class="ms-item head"><span>마스터 샘플</span><span style="text-align:center">기준</span><span>측정값</span><span style="text-align:center">결과</span></div>
@@ -9125,8 +9169,6 @@ function renderMasterForm() {
       <div class="ms-grid">
         <div class="field-wrap"><div class="field-label">점검자 (작업자)</div>
           <input type="text" class="field-input" id="msChecker" list="msNames" autocomplete="off" placeholder="이름" value="${escapeHtml(checker)}"></div>
-        <div class="field-wrap"><div class="field-label">품질 담당</div>
-          <input type="text" class="field-input" id="msQuality" list="msNames" autocomplete="off" placeholder="이름" value="${escapeHtml(quality)}"></div>
         <div class="field-wrap"><div class="field-label">메모 · NG 조치 내용</div>
           <input type="text" class="field-input" id="msNote" autocomplete="off" placeholder="선택 입력" value="${escapeHtml(note)}"></div>
       </div>
@@ -9172,10 +9214,9 @@ async function saveMasterCheck() {
   const msg = t => { const e = document.getElementById('msMsg'); if (e) e.textContent = t; };
   const items = s.items.map(it => ({ name: it.name, type: it.type, expect: msExpText(it), ...(it.type === 'dim' ? msRange(it) : {}), actual: String(_msVals[it.id] || '').trim(), result: msJudge(it, _msVals[it.id]) }));
   const blank = items.filter(i => !i.result).map(i => i.name);
-  const [checker, quality, note] = ['msChecker', 'msQuality', 'msNote'].map(id => document.getElementById(id).value.trim());
+  const [checker, note] = ['msChecker', 'msNote'].map(id => document.getElementById(id).value.trim());
   if (blank.length) return msg(`측정값을 입력하세요 (치수는 숫자만): ${blank.join(', ')}`);
   if (!checker) return msg('점검자 이름을 입력하세요');
-  if (!quality) return msg('품질 담당 이름을 입력하세요');
   const ng = items.filter(i => i.result === 'NG');
   if (ng.length && !confirm(`기준과 다른 항목이 있어 종합 NG로 저장합니다.\n\n${ng.map(i => `${i.name}: 기준 ${i.expect} / 측정 ${i.actual}`).join('\n')}\n\n저장할까요?`)) return;
 
@@ -9183,7 +9224,8 @@ async function saveMasterCheck() {
   const rec = {
     specId: s._key, partNo: s.partNo, partName: s.partName || '', sheet: s.sheet || '', rev: msRevOf(s), date, shift: _msShift,
     time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
-    items, result: ng.length ? 'NG' : 'OK', checker, quality, note, at: now.toISOString(), device: deviceName(),
+    items, result: ng.length ? 'NG' : 'OK', checker, quality: '', note, // quality는 품질 담당이 나중에 확인하며 채운다
+    at: now.toISOString(), device: deviceName(),
   };
   _msSaving = true;
   document.getElementById('msSaveBtn').disabled = true;
@@ -9192,8 +9234,8 @@ async function saveMasterCheck() {
   try {
     await fbDB.ref(`${FB_REF}/masterChecks/${date.slice(0, 7)}`).push(rec);
     _msVals = {};
-    ['msChecker', 'msQuality', 'msNote'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
-    showToast(`${s.partNo} 마스터샘플 ${rec.result} 저장됨`);
+    ['msChecker', 'msNote'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+    showToast(`${s.partNo} 마스터샘플 ${rec.result} 저장됨 — 품질 확인 대기`);
     _msSaving = false;
     renderMasterForm();
   } catch (e) {
@@ -9208,8 +9250,8 @@ async function saveMasterCheck() {
 function msHistRows() {
   const val = id => document.getElementById(id).value;
   const rows = msMonth(val('msHistMonth'));
-  const part = val('msHistPart'), result = val('msHistResult');
-  return rows && rows.filter(r => (!part || r.specId === part) && (!result || r.result === result));
+  const part = val('msHistPart'), result = val('msHistResult'), q = val('msHistQ');
+  return rows && rows.filter(r => (!part || r.specId === part) && (!result || r.result === result) && (!q || (q === 'done') === !!r.quality));
 }
 
 function renderMasterHist() {
@@ -9224,7 +9266,8 @@ function renderMasterHist() {
         <b>${escapeHtml(r.date)} ${escapeHtml(shiftLabel(r.shift))} ${escapeHtml(r.time)}</b>
         <span style="color:var(--accent);font-weight:700">${escapeHtml(msLabel(r))}</span>${r.rev ? `<span style="color:var(--muted)">Rev:${escapeHtml(r.rev)}</span>` : ''}
         <span style="flex:1"></span>
-        <button class="btn btn-sm" onclick="deleteMasterCheck('${r._month}','${r._key}')" style="color:var(--danger)">삭제</button>
+        ${r.quality ? '' : `<button class="btn btn-sm" onclick="openMasterConfirm('${r._month}','${r._key}')" style="font-size:14px;min-height:40px;color:var(--warn);border-color:var(--warn)">품질 확인</button>`}
+        <button class="btn btn-sm" onclick="deleteMasterCheck('${r._month}','${r._key}')" style="font-size:14px;min-height:40px;color:var(--danger)">삭제</button>
       </div>
       <div class="tbl-scroll"><table class="ms-tbl">
         <tr><th>마스터 샘플</th>${cells(r, i => `<th>${escapeHtml(i.name)}</th>`)}</tr>
@@ -9232,7 +9275,10 @@ function renderMasterHist() {
         <tr><th>측정값</th>${cells(r, i => `<td>${escapeHtml(i.actual)}</td>`)}</tr>
         <tr><th>결과</th>${cells(r, i => `<td class="${msResCls(i.result)}"><b>${escapeHtml(i.result)}</b></td>`)}</tr>
       </table></div>
-      <div style="font-size:14px;color:var(--muted);margin-top:8px">점검자 <b style="color:var(--text)">${escapeHtml(r.checker)}</b> · 품질 담당 <b style="color:var(--text)">${escapeHtml(r.quality)}</b>${r.note ? ` · ${escapeHtml(r.note)}` : ''}</div>
+      <div style="font-size:14px;color:var(--muted);margin-top:8px">점검자 <b style="color:var(--text)">${escapeHtml(r.checker)}</b> ${r.note ? ` (${escapeHtml(r.note)})` : ''} · 품질 담당 ${r.quality
+        ? `<b style="color:var(--text)">${escapeHtml(r.quality)}</b>${r.qualityAt ? ` ${msStamp(r.qualityAt)} 확인` : ''}${r.qualityNote ? ` (${escapeHtml(r.qualityNote)})` : ''}
+          <button class="btn btn-sm" onclick="cancelMasterConfirm('${r._month}','${r._key}')" style="margin-left:6px">확인 취소</button>`
+        : '<b style="color:var(--warn)">확인 대기</b>'}</div>
     </div>`).join('');
 }
 
@@ -9244,9 +9290,69 @@ function masterCsvRows() {
       ...(s.index || []).map(x => [...h, 'Sample Index', x.name, x.qty, '', '']),
       ...(s.revs || []).map(r => [...h, '개정 이력', 'Rev:' + r.rev, r.note, r.date, r.by])];
   })];
-  const head = ['날짜', '교대', '측정시간', '품번', '시트·설비', 'Rev', '품명', '마스터 샘플', '기준', '측정값', '결과', '종합판정', '점검자', '품질 담당', '메모'];
+  const head = ['날짜', '교대', '측정시간', '품번', '시트·설비', 'Rev', '품명', '마스터 샘플', '기준', '측정값', '결과', '종합판정', '점검자', '메모', '품질 담당', '품질 확인일시', '품질 의견'];
   return [head, ...(msHistRows() || []).flatMap(r => r.items.map(i =>
-    [r.date, shiftLabel(r.shift), r.time, r.partNo, r.sheet, r.rev || '', r.partName, i.name, i.expect, i.actual, i.result, r.result, r.checker, r.quality, r.note]))];
+    [r.date, shiftLabel(r.shift), r.time, r.partNo, r.sheet, r.rev || '', r.partName, i.name, i.expect, i.actual, i.result, r.result, r.checker, r.note, r.quality || '확인 대기', r.qualityAt ? msStamp(r.qualityAt) : '', r.qualityNote || '']))];
+}
+
+const msStamp = iso => { const t = new Date(iso); return `${localDateStr(t)} ${msHm(t)}`; };
+const msFindCheck = (month, key) => (_msChecks.get(month) || []).find(x => x._key === key);
+
+// ── 품질 확인 (생산이 저장한 테스트를 품질 담당이 나중에 검증하고 이름을 남긴다) ──
+let _msConfirm = null; // { month, key }
+function openMasterConfirm(month, key) {
+  const r = msFindCheck(month, key);
+  if (!r) return;
+  _msConfirm = { month, key };
+  document.getElementById('msConfirmInfo').innerHTML = `<b class="${msResCls(r.result)}" style="font-size:18px">종합 ${escapeHtml(r.result)}</b> · ${escapeHtml(r.date)} ${escapeHtml(shiftLabel(r.shift))} ${escapeHtml(r.time)}<br>
+    ${escapeHtml(msLabel(r))}${r.rev ? ` · Rev:${escapeHtml(r.rev)}` : ''}<br>점검자 <b>${escapeHtml(r.checker)}</b>${r.note ? ` · ${escapeHtml(r.note)}` : ''}
+    <table class="ms-tbl" style="margin-top:10px"><tr><th>마스터 샘플</th><th>기준</th><th>측정값</th><th>결과</th></tr>
+    ${r.items.map(i => `<tr><td class="ms-note" style="white-space:normal;text-align:left">${escapeHtml(i.name)}</td><td>${escapeHtml(i.expect)}</td><td>${escapeHtml(i.actual)}</td><td class="${msResCls(i.result)}"><b>${escapeHtml(i.result)}</b></td></tr>`).join('')}</table>`;
+  ['msConfirmName', 'msConfirmNote'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('msConfirmNames').innerHTML = msNameOptions(true);
+  document.getElementById('msConfirmMsg').textContent = '';
+  document.getElementById('msConfirmBtn').disabled = false;
+  document.getElementById('masterConfirmModal').style.display = 'flex';
+  navPushModal('masterConfirmModal');
+}
+function closeMasterConfirm() {
+  navCloseModal();
+  document.getElementById('masterConfirmModal').style.display = 'none';
+}
+async function saveMasterConfirm() {
+  const msg = t => { document.getElementById('msConfirmMsg').textContent = t; };
+  const { month, key } = _msConfirm, r = msFindCheck(month, key);
+  const quality = document.getElementById('msConfirmName').value.trim(), qualityNote = document.getElementById('msConfirmNote').value.trim();
+  if (!r) return msg('삭제된 기록입니다');
+  if (!quality) return msg('품질 담당 이름을 입력하세요');
+  if (quality === r.checker && !confirm(`점검자와 품질 담당이 같은 이름(${quality})입니다. 그대로 저장할까요?`)) return;
+  const btn = document.getElementById('msConfirmBtn');
+  btn.disabled = true;
+  msg('');
+  const slow = setTimeout(() => msg('아직 서버에 저장되지 않았습니다 — 인터넷 연결을 확인하세요'), 6000);
+  try {
+    // 두 사람이 동시에 확인해도 먼저 확인한 이름을 덮어쓰지 않는다
+    const res = await fbDB.ref(`${FB_REF}/masterChecks/${month}/${key}`).transaction(cur =>
+      cur === null ? null : cur.quality ? undefined : { ...cur, quality, qualityNote, qualityAt: new Date().toISOString(), qualityDevice: deviceName() });
+    if (!res.committed) { msg('이미 다른 사람이 확인한 기록입니다'); return; }
+    if (!res.snapshot.val()) { msg('삭제된 기록입니다'); return; }
+    audit('마스터샘플 품질 확인', `${r.date} ${shiftLabel(r.shift)} ${r.partNo}`, `${r.result} · 품질 ${quality}`);
+    showToast('품질 확인 저장됨');
+    if (document.getElementById('masterConfirmModal').style.display === 'flex') closeMasterConfirm();
+  } catch (e) {
+    msg('저장 실패: ' + (e.code || e.message || e));
+    btn.disabled = false;
+  } finally { clearTimeout(slow); }
+}
+function cancelMasterConfirm(month, key) {
+  const r = msFindCheck(month, key);
+  if (!r) return;
+  requireAdmin(() => {
+    if (!confirm(`품질 확인을 취소하고 '확인 대기'로 되돌릴까요?\n\n${r.date} ${shiftLabel(r.shift)} ${msLabel(r)}\n품질 담당: ${r.quality}`)) return;
+    fbDB.ref(`${FB_REF}/masterChecks/${month}/${key}`).update({ quality: '', qualityNote: null, qualityAt: null, qualityDevice: null })
+      .then(() => { audit('마스터샘플 품질 확인 취소', `${r.date} ${shiftLabel(r.shift)} ${r.partNo}`, `품질 ${r.quality}`); showToast('확인 대기로 되돌렸습니다'); })
+      .catch(e => showToast('취소 실패: ' + (e.code || e.message)));
+  });
 }
 
 function deleteMasterCheck(month, key) {
@@ -9784,7 +9890,8 @@ document.addEventListener('DOMContentLoaded', () => {
 const UPDATE_DATE = '2026-12-31';
 const UPDATE_NOTES = [
   '마스터샘플 탭 추가 (일상점검 앞) — 품번별로 마스터 샘플 종류와 기준값을 등록하고 테스트하면 OK · NG를 자동 판정',
-  '마스터샘플 이력 — 점검자 · 품질 담당 이름과 함께 저장되고, 달 · 품번별로 조회 · 엑셀(CSV) · PDF 다운로드',
+  '마스터샘플 품질 확인 — 생산이 테스트를 저장하면 확인 대기로 남고, 품질 담당이 나중에 결과를 보고 이름을 저장',
+  '마스터샘플 이력 — 달 · 품번별로 조회 · 엑셀(CSV) · PDF 다운로드',
   '마스터 등록 — 품번을 직접 입력하거나 검색해서 고를 수 있게 변경',
   '마스터 기준값에 치수 추가 (기준 치수 ± 공차) · 주간 야간 교대 시간 설정 추가',
   '마스터 등록에 품번별 개정 이력 · Sample Index(보유 수량) 추가 — 테스트 기록에도 당시 Rev 표시',

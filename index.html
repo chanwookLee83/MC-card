@@ -509,7 +509,7 @@ optgroup{color:var(--muted);font-style:normal}
 .ms-in .period-btn{border:1px solid var(--border);background:var(--bg2);min-height:44px;font-size:15px}
 #page-master .period-btn.active{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 2px 10px rgba(99,72,235,.35)}
 .ms-in .period-btn.active{border-color:transparent}
-.ms-pending{background:#ffc2dc;color:#8a0f45;border-color:#f472b0}
+.ms-pending,.btn-pink{background:#ffc2dc;color:#8a0f45;border-color:#f472b0}
 .ms-tbl{border-collapse:collapse;width:100%;font-size:14px}
 .ms-tbl th,.ms-tbl td{border:1px solid var(--border);padding:6px 10px;text-align:center;white-space:nowrap}
 .ms-tbl th{background:var(--bg3);font-weight:600}
@@ -1269,7 +1269,7 @@ optgroup{color:var(--muted);font-style:normal}
     <div id="msConfirmMsg" role="alert" style="font-size:14px;color:var(--danger);min-height:20px;margin-top:8px"></div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn btn-save" id="msConfirmBtn" onclick="saveMasterConfirm()" style="flex:1;padding:12px">확인 완료</button>
-      <button class="btn btn-sm" onclick="closeMasterConfirm()" style="flex:0.4;border-radius:10px;justify-content:center">취소</button>
+      <button class="btn btn-sm btn-pink" onclick="closeMasterConfirm()" style="flex:0.4;padding:12px;border-radius:var(--radius);justify-content:center;font-size:15px">취소</button>
     </div>
   </div>
 </div>
@@ -1289,7 +1289,7 @@ optgroup{color:var(--muted);font-style:normal}
     <div id="msShiftMsg" role="alert" style="font-size:14px;color:var(--danger);min-height:20px;margin-top:6px"></div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn btn-save" id="msShiftBtn" onclick="saveMasterShift()" style="flex:1;padding:12px">저장</button>
-      <button class="btn btn-sm" onclick="closeMasterShift()" style="flex:0.4;border-radius:10px;justify-content:center">취소</button>
+      <button class="btn btn-sm btn-pink" onclick="closeMasterShift()" style="flex:0.4;padding:12px;border-radius:var(--radius);justify-content:center;font-size:15px">취소</button>
     </div>
   </div>
 </div>
@@ -1343,7 +1343,7 @@ optgroup{color:var(--muted);font-style:normal}
     </div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn btn-save" id="msSpecBtn" onclick="saveMasterSpec()" style="flex:1;padding:12px">저장</button>
-      <button class="btn btn-sm" onclick="closeMasterSpec()" style="flex:0.4;border-radius:10px;justify-content:center">취소</button>
+      <button class="btn btn-sm btn-pink" onclick="closeMasterSpec()" style="flex:0.4;padding:12px;border-radius:var(--radius);justify-content:center;font-size:15px">취소</button>
     </div>
   </div>
 </div>
@@ -1384,7 +1384,7 @@ optgroup{color:var(--muted);font-style:normal}
     <input type="hidden" id="modalEditIdx" value="">
     <div style="display:flex;gap:8px;margin-top:18px">
       <button class="btn btn-save" onclick="saveProduct()" style="flex:1;padding:12px">저장</button>
-      <button class="btn" onclick="closeProductModal()" style="flex:0.5;border-radius:10px;padding:14px;font-size:15px;font-weight:700;background:linear-gradient(135deg,#ff69b4,#cc2277);color:#fff;box-shadow:0 4px 16px rgba(255,105,180,0.3);justify-content:center">취소</button>
+      <button class="btn btn-sm btn-pink" onclick="closeProductModal()" style="flex:0.4;padding:12px;border-radius:var(--radius);justify-content:center;font-size:15px">취소</button>
     </div>
   </div>
 </div>
@@ -1421,7 +1421,7 @@ optgroup{color:var(--muted);font-style:normal}
     <input type="hidden" id="codeModalEditIdx" value="">
     <div style="display:flex;gap:8px;margin-top:18px">
       <button class="btn btn-save" onclick="saveCode()" style="flex:1;padding:12px">저장</button>
-      <button class="btn" onclick="closeCodeModal()" style="flex:0.5;border-radius:10px;padding:14px;font-size:15px;font-weight:700;background:linear-gradient(135deg,#ff69b4,#cc2277);color:#fff;box-shadow:0 4px 16px rgba(255,105,180,0.3);justify-content:center">취소</button>
+      <button class="btn btn-sm btn-pink" onclick="closeCodeModal()" style="flex:0.4;padding:12px;border-radius:var(--radius);justify-content:center;font-size:15px">취소</button>
     </div>
   </div>
 </div>
@@ -1495,8 +1495,8 @@ optgroup{color:var(--muted);font-style:normal}
     </div>
     <input type="hidden" id="editRecordIdx">
     <div style="display:flex;gap:8px;margin-top:16px">
-      <button class="btn" onclick="saveRecordEdit()" style="flex:1;padding:13px;border-radius:10px;font-size:14px;font-weight:700;background:linear-gradient(135deg,var(--accent2),#cc4400);color:#fff;box-shadow:0 4px 16px rgba(255,107,53,0.3)">수정 저장</button>
-      <button class="btn btn-sm" onclick="closeRecordEditModal()" style="flex:0.4;border-radius:10px">취소</button>
+      <button class="btn" onclick="saveRecordEdit()" style="flex:1;justify-content:center;padding:13px;border-radius:10px;font-size:14px;font-weight:700;background:linear-gradient(135deg,var(--accent2),#cc4400);color:#fff;box-shadow:0 4px 16px rgba(255,107,53,0.3)">수정 저장</button>
+      <button class="btn btn-sm btn-pink" onclick="closeRecordEditModal()" style="flex:0.4;padding:12px;border-radius:10px;justify-content:center;font-size:14px">취소</button>
     </div>
   </div>
 </div>
@@ -1521,8 +1521,8 @@ optgroup{color:var(--muted);font-style:normal}
     </div>
     <input type="hidden" id="lineModalIdx" value="-1">
     <div style="display:flex;gap:8px;margin-top:16px">
-      <button class="btn" onclick="saveLineModal()" style="flex:1;padding:13px;border-radius:10px;font-size:14px;font-weight:700;background:linear-gradient(135deg,var(--accent3),#44cc44);color:#000;box-shadow:0 4px 16px rgba(127,255,107,0.25)">저장</button>
-      <button class="btn btn-sm" onclick="closeLineModal()" style="flex:0.4;border-radius:10px">취소</button>
+      <button class="btn" onclick="saveLineModal()" style="flex:1;justify-content:center;padding:13px;border-radius:10px;font-size:14px;font-weight:700;background:linear-gradient(135deg,var(--accent3),#44cc44);color:#000;box-shadow:0 4px 16px rgba(127,255,107,0.25)">저장</button>
+      <button class="btn btn-sm btn-pink" onclick="closeLineModal()" style="flex:0.4;padding:12px;border-radius:10px;justify-content:center;font-size:14px">취소</button>
     </div>
   </div>
 </div>
@@ -1566,7 +1566,7 @@ optgroup{color:var(--muted);font-style:normal}
     <input type="password" inputmode="numeric" class="field-input" id="pinInput1" placeholder="PIN" autocomplete="off" style="text-align:center;margin-bottom:8px" onkeydown="if(event.key==='Enter')confirmPin()">
     <input type="password" inputmode="numeric" class="field-input" id="pinInput2" placeholder="PIN 다시 입력" autocomplete="off" style="text-align:center;margin-bottom:8px;display:none" onkeydown="if(event.key==='Enter')confirmPin()">
     <div style="display:flex;gap:8px;margin-top:8px">
-      <button onclick="closePinModal()" class="btn btn-sm" style="flex:1;padding:12px;border-radius:10px;font-size:13px;justify-content:center">취소</button>
+      <button class="btn btn-sm btn-pink" onclick="closePinModal()" style="flex:1;padding:12px;border-radius:10px;justify-content:center;font-size:13px">취소</button>
       <button onclick="confirmPin()" class="btn" style="flex:1;padding:12px;border-radius:10px;font-size:13px;font-weight:700;justify-content:center;background:linear-gradient(135deg,var(--warn),#cc9900);color:#000">확인</button>
     </div>
   </div>
@@ -1608,8 +1608,8 @@ optgroup{color:var(--muted);font-style:normal}
     <div style="font-size:13px;color:var(--muted);margin-bottom:6px">아래 항목을 삭제하시겠습니까?</div>
     <div style="font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--text);font-weight:700;margin-bottom:20px;line-height:1.5" id="deleteTargetName"></div>
     <div style="display:flex;gap:8px">
-      <button onclick="closeDeleteModal()" class="btn btn-sm" style="flex:1;padding:12px;border-radius:10px;font-size:13px">취소</button>
-      <button onclick="confirmDelete()" class="btn" style="flex:1;padding:12px;border-radius:10px;font-size:13px;font-weight:700;background:linear-gradient(135deg,var(--danger),#cc2244);color:#fff;box-shadow:0 4px 16px rgba(255,64,96,0.3)">삭제 확인</button>
+      <button class="btn btn-sm btn-pink" onclick="closeDeleteModal()" style="flex:1;padding:12px;border-radius:10px;justify-content:center;font-size:13px">취소</button>
+      <button onclick="confirmDelete()" class="btn" style="flex:1;justify-content:center;padding:12px;border-radius:10px;font-size:13px;font-weight:700;background:linear-gradient(135deg,var(--danger),#cc2244);color:#fff;box-shadow:0 4px 16px rgba(255,64,96,0.3)">삭제 확인</button>
     </div>
   </div>
 </div>
@@ -1862,7 +1862,7 @@ optgroup{color:var(--muted);font-style:normal}
     </div>
     <div style="display:flex;gap:8px;margin-top:14px">
       <button class="btn btn-save" id="procUpBtn" onclick="submitProcUpload()" style="flex:1;padding:12px">업로드</button>
-      <button class="btn btn-sm" onclick="closeProcUpload()" style="flex:0.4;border-radius:10px">취소</button>
+      <button class="btn btn-sm btn-pink" onclick="closeProcUpload()" style="flex:0.4;border-radius:var(--radius);justify-content:center;font-size:15px">취소</button>
     </div>
   </div>
 </div>
@@ -9889,6 +9889,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // 배너에는 오늘(UPDATE_DATE) 바꾼 내용만 표시 — 날짜가 바뀌면 목록을 통째로 새로 쓴다 (전날 항목은 지움)
 const UPDATE_DATE = '2026-12-31';
 const UPDATE_NOTES = [
+  '모든 창의 취소 버튼을 분홍색 · 같은 글자 크기 · 가운데 정렬로 통일',
   '마스터샘플 탭 추가 (일상점검 앞) — 품번별로 마스터 샘플 종류와 기준값을 등록하고 테스트하면 OK · NG를 자동 판정',
   '마스터샘플 품질 확인 — 생산이 테스트를 저장하면 확인 대기로 남고, 품질 담당이 나중에 결과를 보고 이름을 저장',
   '마스터샘플 이력 — 달 · 품번별로 조회 · 엑셀(CSV) · PDF 다운로드',

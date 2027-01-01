@@ -1,6 +1,6 @@
 // ⚙️ 머신카드 Service Worker v6.5
-const CACHE_NAME = 'machine-card-v210';
-const STATIC_CACHE = 'machine-card-static-v210';
+const CACHE_NAME = 'machine-card-v211';
+const STATIC_CACHE = 'machine-card-static-v211';
 
 // 캐시할 파일 목록
 const CACHE_FILES = [

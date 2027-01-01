@@ -1673,10 +1673,10 @@ optgroup{color:var(--muted);font-style:normal}
     <div id="downtimeBody">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
         <input type="month" id="downtimeMonth" class="field-input" style="width:auto;padding:6px 10px;font-size:12px" onchange="renderDowntimeAnalysis()">
-        <div class="period-toggle" id="downtimeViewBtns" style="margin-bottom:0;flex:0 1 auto">
-          <button class="period-btn" data-view="fault" onclick="setDowntimeView(false)" style="padding:5px 12px">고장 라인만</button>
-          <button class="period-btn" data-view="all" onclick="setDowntimeView(true)" style="padding:5px 12px">전체 라인</button>
-        </div>
+        <select id="downtimeViewSelect" class="field-input" style="width:auto;padding:6px 10px;font-size:12px" aria-label="라인 표시 필터" onchange="setDowntimeView(this.value==='all')">
+          <option value="fault">고장 라인만</option>
+          <option value="all">전체 라인</option>
+        </select>
       </div>
       <div class="tbl-scroll">
         <table class="hist-table">
@@ -6909,7 +6909,7 @@ function renderDowntimeAnalysis() {
   if (!monthInput.value) monthInput.value = todayDateStr().slice(0, 7);
   const month = monthInput.value;
   const events = downtimeEventsOfMonth(month);
-  document.querySelectorAll('#downtimeViewBtns .period-btn').forEach(b => b.classList.toggle('active', (b.dataset.view === 'all') === _downtimeShowAll));
+  document.getElementById('downtimeViewSelect').value = _downtimeShowAll ? 'all' : 'fault';
 
   const allRows = LINES.map(line => {
     const evs = events.filter(d => d.lineId === line.id);
@@ -6920,7 +6920,7 @@ function renderDowntimeAnalysis() {
   }).sort((a, b) => b.total - a.total || b.count - a.count);
   const rows = _downtimeShowAll ? allRows : allRows.filter(r => r.count > 0);
   const faultCount = allRows.filter(r => r.count > 0).length;
-  const viewNote = _downtimeShowAll ? '' : `<tr><td colspan="5" style="padding:4px 10px;font-size:11px;color:var(--muted)">고장 난 라인 ${faultCount}개 / 전체 ${allRows.length}개 — 전체 라인을 누르면 모두 표시</td></tr>`;
+  const viewNote = _downtimeShowAll ? '' : `<tr><td colspan="5" style="padding:4px 10px;font-size:11px;color:var(--muted)">고장 난 라인 ${faultCount}개 / 전체 ${allRows.length}개 — 필터에서 전체 라인을 선택하면 모두 표시</td></tr>`;
 
   document.getElementById('downtimeTableBody').innerHTML = !LINES.length
     ? '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--muted)">등록된 라인이 없습니다</td></tr>'

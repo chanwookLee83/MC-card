@@ -1249,7 +1249,6 @@ optgroup{color:var(--muted);font-style:normal}
   </div>
 </div>
 
-</main>
 
 <!-- 마스터샘플 품질 확인 팝업 -->
 <div class="modal-overlay" id="masterConfirmModal" style="display:none;align-items:flex-start;overflow-y:auto">
@@ -1880,6 +1879,8 @@ optgroup{color:var(--muted);font-style:normal}
     style="width:100%;height:calc(100dvh - 190px);border:1px solid var(--border);border-radius:var(--radius);background:#fff;display:block"></iframe>
   <div style="font-size:11px;color:var(--muted);margin-top:6px">화면이 좁거나 인쇄가 잘 안 되면 새 창으로 열기를 누르세요.</div>
 </div>
+
+</main>
 
 <!-- 라인별 고장 이력 모달 -->
 <div class="modal-overlay" id="downtimeLineModal" style="display:none;align-items:flex-start;overflow-y:auto">
@@ -9890,6 +9891,7 @@ document.addEventListener('DOMContentLoaded', () => {
 const UPDATE_DATE = '2027-01-01';
 const UPDATE_NOTES = [
   '고장(수리대기) 분석의 고장 라인만 / 전체 라인 버튼을 리스트박스 필터로 변경',
+  '분석 · LOT · 일상점검 · 공정문서 · WI 탭의 제목 위 간격과 좌우 여백을 다른 탭과 같은 기준으로 통일',
 ];
 
 // ══ Service Worker 등록 ══

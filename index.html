@@ -487,6 +487,7 @@ optgroup{color:var(--muted);font-style:normal}
 .proc-card.open .proc-head{margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:8px}
 .proc-card:not(.open) .proc-body{display:none}
 .proc-head .collapse-arrow{cursor:pointer}
+#page-procdocs .proc-head .btn,#page-procdocs .proc-head .collapse-arrow{box-sizing:border-box;height:28px;padding:0 12px;font-size:12px;line-height:1;border-radius:20px;display:inline-flex;align-items:center}
 .proc-no{font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;color:var(--accent)}
 .proc-name{font-size:16px;color:var(--text);flex:1;min-width:0}
 @media(max-width:600px){.proc-no{flex:1}.proc-name{order:2;flex:0 0 100%;font-size:15px}.proc-head{gap:6px 8px}}
@@ -9918,6 +9919,7 @@ const UPDATE_NOTES = [
   '고장(수리대기) 분석의 고장 라인만 / 전체 라인 버튼을 리스트박스 필터로 변경',
   '분석 · LOT · 일상점검 · 공정문서 · WI 탭의 제목 위 간격과 좌우 여백을 다른 탭과 같은 기준으로 통일',
   '공정문서 품번별 카드를 접이식으로 변경 — 평소에는 접혀 있고 등록 건수만 표시, 누르면 문서 목록이 펼쳐짐',
+  '공정문서 카드의 WI 보기 버튼을 펼치기 버튼과 같은 높이 · 모양으로 통일',
 ];
 
 // ══ Service Worker 등록 ══
